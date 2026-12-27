@@ -6,6 +6,7 @@ import { getVapidPublicKey, subscribeUser } from '../api/notifications'
 import { useAuth } from '../hooks/useAuth'
 import { formatDistanceToNow } from 'date-fns'
 import { resolveMediaUrl } from '../api/client'
+import { parseUtc } from '../utils/dates'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 
@@ -170,7 +171,7 @@ export default function DashboardPage() {
             <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-3">Due tasks</h3>
             {snoozed && (
               <p role="status" className="mb-3 text-xs text-gray-500 dark:text-gray-400">
-                💧 We'll remind you to check {plantMap[snoozed.plant_id]?.name || 'this plant'} again {formatDistanceToNow(new Date(snoozed.next_due_at), { addSuffix: true })}.
+                💧 We'll remind you to check {plantMap[snoozed.plant_id]?.name || 'this plant'} again {formatDistanceToNow(parseUtc(snoozed.next_due_at), { addSuffix: true })}.
               </p>
             )}
             {dueTasks.length === 0 ? (
@@ -193,7 +194,7 @@ export default function DashboardPage() {
                       <div className="flex-1 min-w-0">
                         <p className="font-medium text-gray-800 dark:text-gray-100 text-sm truncate">{plant?.name || 'Unknown'}</p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {TASK_ICONS[task.task_type]} {task.snoozed_until ? 'check soil' : task.task_type} · {formatDistanceToNow(new Date(task.next_due_at))} ago
+                          {TASK_ICONS[task.task_type]} {task.snoozed_until ? 'check soil' : task.task_type} · {formatDistanceToNow(parseUtc(task.next_due_at))} ago
                         </p>
                       </div>
                       <div className="shrink-0 flex flex-col gap-1.5">

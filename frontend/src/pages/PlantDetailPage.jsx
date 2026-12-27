@@ -6,6 +6,7 @@ import { resolveMediaUrl } from '../api/client'
 import { getEntries } from '../api/journal'
 import { formatDistanceToNow, format } from 'date-fns'
 import PhotoCarousel from '../components/PhotoCarousel'
+import { parseUtc } from '../utils/dates'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 const TASK_TYPES = ['water', 'fertilize', 'mist', 'repot']
@@ -203,7 +204,7 @@ export default function PlantDetailPage() {
         {tab === 'care' && (
           <div className="space-y-3">
             {schedules.map((s) => {
-              const isDue = s.next_due_at && new Date(s.next_due_at) <= new Date()
+              const isDue = s.next_due_at && parseUtc(s.next_due_at) <= new Date()
               const isEditing = editingScheduleId === s.id
               return (
                 <div key={s.id} className={`rounded-xl border p-4 ${isDue ? 'border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20' : 'border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800'}`}>
@@ -219,7 +220,7 @@ export default function PlantDetailPage() {
                       </button>
                       {s.next_due_at && (
                         <p className={`text-xs ${isDue ? 'text-orange-600 dark:text-orange-400 font-medium' : 'text-gray-400 dark:text-gray-500'}`}>
-                          {s.snoozed_until ? (isDue ? 'Check again, due' : 'Snoozed, check again') : isDue ? 'Overdue' : 'Due'} {formatDistanceToNow(new Date(s.next_due_at), { addSuffix: true })}
+                          {s.snoozed_until ? (isDue ? 'Check again, due' : 'Snoozed, check again') : isDue ? 'Overdue' : 'Due'} {formatDistanceToNow(parseUtc(s.next_due_at), { addSuffix: true })}
                         </p>
                       )}
                     </div>
