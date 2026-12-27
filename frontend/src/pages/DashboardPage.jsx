@@ -6,6 +6,7 @@ import { getVapidPublicKey, subscribeUser } from '../api/notifications'
 import { useAuth } from '../hooks/useAuth'
 import { formatDistanceToNow } from 'date-fns'
 import { resolveMediaUrl } from '../api/client'
+import { useRefresh } from '../hooks/useRefresh'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 
@@ -88,6 +89,8 @@ export default function DashboardPage() {
       setNotifBanner(true)
     }
   }, [])
+
+  useRefresh(load)
 
   const removeDueTask = (task) => {
     setDueTasks((prev) => prev.filter((t) => t.id !== task.id))

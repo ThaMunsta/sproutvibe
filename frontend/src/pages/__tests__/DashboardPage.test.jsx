@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import DashboardPage from '../DashboardPage'
@@ -47,5 +47,20 @@ describe('DashboardPage due tasks', () => {
   it('only offers "still wet" for watering', async () => {
     await renderWith(task({ task_type: 'fertilize' }))
     expect(screen.queryByRole('button', { name: 'Still wet' })).not.toBeInTheDocument()
+  })
+
+  it('drops a task somebody else did as soon as you come back to the app', async () => {
+    await renderWith(task())
+    getDueTasks.mockResolvedValue([])
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(await screen.findByText('All caught up!')).toBeInTheDocument()
+  })
+
+  it('keeps what is on screen when that refresh fails', async () => {
+    await renderWith(task())
+    getDueTasks.mockRejectedValue(new Error('offline'))
+    document.dispatchEvent(new Event('visibilitychange'))
+    await waitFor(() => expect(getDueTasks).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
   })
 })

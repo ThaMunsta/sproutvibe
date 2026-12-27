@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from core.households import get_household_plant, household_plants
 from core.security import get_current_user
 from models.plant import Plant
 from models.push_subscription import PushSubscription
@@ -20,9 +21,7 @@ def force_all_due(
     db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
     """Set all schedules to overdue — useful for testing the due tasks UI."""
-    plant_ids = [
-        p.id for p in db.query(Plant).filter(Plant.owner_id == current_user.id).all()
-    ]
+    plant_ids = [p.id for p in household_plants(db, current_user)]
     schedules = (
         db.query(CareSchedule).filter(CareSchedule.plant_id.in_(plant_ids)).all()
     )
@@ -39,9 +38,7 @@ def reset_all_due(
     db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
     """Reset all schedules to fresh (due in frequency_days from now)."""
-    plant_ids = [
-        p.id for p in db.query(Plant).filter(Plant.owner_id == current_user.id).all()
-    ]
+    plant_ids = [p.id for p in household_plants(db, current_user)]
     schedules = (
         db.query(CareSchedule).filter(CareSchedule.plant_id.in_(plant_ids)).all()
     )
@@ -78,7 +75,7 @@ def plants_schedules(
     rows = (
         db.query(CareSchedule, Plant)
         .join(Plant, CareSchedule.plant_id == Plant.id)
-        .filter(Plant.owner_id == current_user.id, CareSchedule.is_active)
+        .filter(Plant.household_id == current_user.household_id, CareSchedule.is_active)
         .all()
     )
     return [
@@ -113,13 +110,7 @@ def notify_schedule(
     schedule = db.query(CareSchedule).filter(CareSchedule.id == schedule_id).first()
     if not schedule:
         raise HTTPException(404, "Schedule not found")
-    plant = (
-        db.query(Plant)
-        .filter(Plant.id == schedule.plant_id, Plant.owner_id == current_user.id)
-        .first()
-    )
-    if not plant:
-        raise HTTPException(404, "Plant not found or not owned by current user")
+    plant = get_household_plant(schedule.plant_id, db, current_user)
     subs = (
         db.query(PushSubscription)
         .filter(PushSubscription.user_id == current_user.id)

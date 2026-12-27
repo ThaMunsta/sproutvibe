@@ -5,8 +5,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from core.households import get_household_plant, household_plants
 from core.security import get_current_user
-from models.plant import Plant
 from models.user import User
 from models.watering import CareSchedule
 
@@ -20,6 +20,7 @@ class ScheduleOut(BaseModel):
     frequency_days: int
     notify_days_before: int
     last_done_at: datetime | None
+    last_done_by: str | None  # name
     next_due_at: datetime | None
     snoozed_until: datetime | None
     is_active: bool
@@ -47,15 +48,6 @@ class SnoozeRequest(BaseModel):
     days: int | None = Field(default=None, ge=1, le=30)
 
 
-def _get_plant(plant_id: int, db: Session, user: User) -> Plant:
-    plant = (
-        db.query(Plant).filter(Plant.id == plant_id, Plant.owner_id == user.id).first()
-    )
-    if not plant:
-        raise HTTPException(status_code=404, detail="Plant not found")
-    return plant
-
-
 def _compute_next_due(last_done_at: datetime | None, frequency_days: int) -> datetime:
     base = last_done_at or datetime.utcnow()
     return base + timedelta(days=frequency_days)
@@ -72,7 +64,7 @@ def list_schedules(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    _get_plant(plant_id, db, current_user)
+    get_household_plant(plant_id, db, current_user)
     return db.query(CareSchedule).filter(CareSchedule.plant_id == plant_id).all()
 
 
@@ -83,7 +75,7 @@ def create_schedule(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    _get_plant(plant_id, db, current_user)
+    get_household_plant(plant_id, db, current_user)
     next_due = _compute_next_due(data.last_done_at, data.frequency_days)
     schedule = CareSchedule(
         plant_id=plant_id,
@@ -107,7 +99,7 @@ def update_schedule(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    _get_plant(plant_id, db, current_user)
+    get_household_plant(plant_id, db, current_user)
     schedule = (
         db.query(CareSchedule)
         .filter(CareSchedule.id == schedule_id, CareSchedule.plant_id == plant_id)
@@ -130,7 +122,7 @@ def mark_done(
     current_user: User = Depends(get_current_user),
 ):
     """Mark a task as done — resets last_done_at to now and recalculates next_due_at."""
-    _get_plant(plant_id, db, current_user)
+    get_household_plant(plant_id, db, current_user)
     schedule = (
         db.query(CareSchedule)
         .filter(CareSchedule.id == schedule_id, CareSchedule.plant_id == plant_id)
@@ -139,6 +131,7 @@ def mark_done(
     if not schedule:
         raise HTTPException(status_code=404, detail="Schedule not found")
     schedule.last_done_at = datetime.utcnow()
+    schedule.last_done_by_id = current_user.id
     schedule.next_due_at = _compute_next_due(
         schedule.last_done_at, schedule.frequency_days
     )
@@ -157,7 +150,7 @@ def snooze_schedule(
     current_user: User = Depends(get_current_user),
 ):
     """Postpone a task without marking it done, e.g. because the soil is still wet."""
-    _get_plant(plant_id, db, current_user)
+    get_household_plant(plant_id, db, current_user)
     schedule = (
         db.query(CareSchedule)
         .filter(CareSchedule.id == schedule_id, CareSchedule.plant_id == plant_id)
@@ -184,7 +177,7 @@ def delete_schedule(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    _get_plant(plant_id, db, current_user)
+    get_household_plant(plant_id, db, current_user)
     schedule = (
         db.query(CareSchedule)
         .filter(CareSchedule.id == schedule_id, CareSchedule.plant_id == plant_id)
@@ -196,7 +189,7 @@ def delete_schedule(
     db.commit()
 
 
-# Global endpoint — get all due tasks across all user's plants
+# Global endpoints — across all of the household's plants
 router_global = APIRouter(prefix="/schedules", tags=["schedules"])
 
 
@@ -211,11 +204,9 @@ class PlantScheduleSummary(BaseModel):
 def get_schedule_summary(
     db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
-    """Return all active schedules across all of the current user's plants."""
+    """Return all active schedules across all of the household's plants."""
     now = datetime.utcnow()
-    plant_ids = [
-        p.id for p in db.query(Plant).filter(Plant.owner_id == current_user.id).all()
-    ]
+    plant_ids = [p.id for p in household_plants(db, current_user)]
     if not plant_ids:
         return []
 
@@ -250,11 +241,9 @@ def get_schedule_summary(
 def get_due_tasks(
     db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
-    """Return all active schedules that are due (next_due_at <= now) for the current user."""
+    """Return all active schedules that are due (next_due_at <= now) for the household."""
     now = datetime.utcnow()
-    plant_ids = [
-        p.id for p in db.query(Plant).filter(Plant.owner_id == current_user.id).all()
-    ]
+    plant_ids = [p.id for p in household_plants(db, current_user)]
     return (
         db.query(CareSchedule)
         .filter(

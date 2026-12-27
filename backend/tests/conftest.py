@@ -53,6 +53,34 @@ def test_user(db):
 
 
 @pytest.fixture()
+def person(db):
+    """Create a user, in a household of their own or in somebody else's."""
+    from models.user import User
+
+    def _person(name, household_of=None):
+        shared = (
+            {"household_id": household_of.household_id, "household_role": "member"}
+            if household_of
+            else {}
+        )
+        user = User(
+            name=name,
+            email=f"{name.lower()}@example.com",
+            hashed_password="x",
+            **shared,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        user.headers = {
+            "Authorization": f"Bearer {create_access_token({'sub': str(user.id)})}"
+        }
+        return user
+
+    return _person
+
+
+@pytest.fixture()
 def auth_headers(test_user):
     token = create_access_token({"sub": str(test_user.id)})
     return {"Authorization": f"Bearer {token}"}

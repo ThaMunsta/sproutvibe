@@ -261,13 +261,33 @@ Or keep it open only to people you invite:
 REGISTRATION_INVITE_CODE: "some-shared-secret"
 ```
 
-With a code set, the signup form asks for it and rejects anything else. With
-`ALLOW_REGISTRATION=false` the signup form is not shown at all, and the API
-refuses registration regardless of the invite code.
+With a code set, the signup form asks for it and rejects anything else, except
+an invite to a household (see below). With `ALLOW_REGISTRATION=false` the signup
+form is not shown at all, and the API refuses registration regardless of the
+invite code.
 
 Existing accounts and login are unaffected either way, and the default stays
 open so upgrading does not lock anyone out of an instance they are still
 setting up.
+
+---
+
+## Households
+
+Everyone in a household shares its plants, schedules, photos and journal. Login,
+API keys and reminder time stay personal.
+
+- A new account starts with a household of its own. On upgrade, every existing
+  account gets one with the plants it already had.
+- The household's owner creates invite codes under **Settings → Household**. A
+  code works for a week. New people enter it when creating an account, others
+  under Settings, which brings their plants along.
+- `REGISTRATION_INVITE_CODE` is the server's own code. It starts a new household
+  and gives no access to existing ones.
+- Leaving a household, or being removed, leaves the plants behind.
+
+When a plant is due, everyone in the household is reminded at their own time. A
+plant's page shows who did a task last.
 
 ---
 

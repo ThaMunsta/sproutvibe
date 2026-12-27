@@ -6,6 +6,9 @@ import { resolveMediaUrl } from '../api/client'
 import { getEntries } from '../api/journal'
 import { formatDistanceToNow, format } from 'date-fns'
 import PhotoCarousel from '../components/PhotoCarousel'
+import { parseUtc } from '../utils/dates'
+import { useRefresh } from '../hooks/useRefresh'
+import { useAuth } from '../hooks/useAuth'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 const TASK_TYPES = ['water', 'fertilize', 'mist', 'repot']
@@ -13,6 +16,7 @@ const TASK_TYPES = ['water', 'fertilize', 'mist', 'repot']
 export default function PlantDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const cameraRef = useRef()
   const libraryRef = useRef()
 
@@ -38,12 +42,8 @@ export default function PlantDetailPage() {
     setEditForm({ name: p.name, species: p.species || '', location: p.location || '', notes: p.notes || '' })
   }
 
-  useEffect(() => {
-    load()
-    const onVisible = () => { if (document.visibilityState === 'visible') load() }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [id])
+  useEffect(() => { load() }, [id])
+  useRefresh(load)
 
   const handlePhotoUpload = async (e) => {
     const file = e.target.files[0]
@@ -220,6 +220,11 @@ export default function PlantDetailPage() {
                       {s.next_due_at && (
                         <p className={`text-xs ${isDue ? 'text-orange-600 dark:text-orange-400 font-medium' : 'text-gray-400 dark:text-gray-500'}`}>
                           {s.snoozed_until ? (isDue ? 'Check again, due' : 'Snoozed, check again') : isDue ? 'Overdue' : 'Due'} {formatDistanceToNow(new Date(s.next_due_at), { addSuffix: true })}
+                        </p>
+                      )}
+                      {s.last_done_by && s.last_done_by !== user?.name && (
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {s.last_done_by} did it {formatDistanceToNow(parseUtc(s.last_done_at), { addSuffix: true })}
                         </p>
                       )}
                     </div>

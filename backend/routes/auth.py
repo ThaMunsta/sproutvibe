@@ -9,6 +9,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from core.households import find_invite
 from core.metrics import demo_sessions_total
 from core.security import (
     create_access_token,
@@ -71,14 +72,23 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
             status_code=403, detail="Registration is disabled on this server."
         )
 
+    # The server's code starts a new household, a household's own code joins it.
+    code = (req.invite_code or "").strip()
     expected = _invite_code()
-    if expected and not compare_digest(req.invite_code or "", expected):
-        raise HTTPException(status_code=403, detail="Invalid invite code.")
+    household = None
+    if not (expected and compare_digest(code.encode(), expected.strip().encode())):
+        invite = find_invite(db, code) if code else None
+        if not invite and (expected or code):
+            raise HTTPException(status_code=403, detail="Invalid invite code.")
+        household = invite.household if invite else None
 
     if db.query(User).filter(User.email == req.email).first():
         raise HTTPException(status_code=400, detail="Email already registered")
     user = User(
-        name=req.name, email=req.email, hashed_password=hash_password(req.password)
+        name=req.name,
+        email=req.email,
+        hashed_password=hash_password(req.password),
+        **({"household": household, "household_role": "member"} if household else {}),
     )
     db.add(user)
     db.commit()
@@ -168,7 +178,7 @@ def create_demo_session(db: Session = Depends(get_db)):
     )
     db.add(user)
     db.flush()
-    _seed_demo_plants(db, user.id, now)
+    _seed_demo_plants(db, user, now)
     db.commit()
 
     # After the commit, so a failed insert is not counted as a visitor.
@@ -181,7 +191,7 @@ def create_demo_session(db: Session = Depends(get_db)):
     }
 
 
-def _seed_demo_plants(db: Session, owner_id: int, now: datetime) -> None:
+def _seed_demo_plants(db: Session, user: User, now: datetime) -> None:
     from models.journal import JournalEntry
     from models.plant import Plant
     from models.watering import CareSchedule
@@ -276,7 +286,8 @@ def _seed_demo_plants(db: Session, owner_id: int, now: datetime) -> None:
 
     for p_data in demo_plants:
         plant = Plant(
-            owner_id=owner_id,
+            owner_id=user.id,
+            household_id=user.household_id,
             name=p_data["name"],
             species=p_data["species"],
             location=p_data["location"],

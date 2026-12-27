@@ -14,6 +14,7 @@ class CareSchedule(Base):
     task_type = Column(String, default="water")  # "water", "fertilize", "mist", "repot"
     frequency_days = Column(Integer, nullable=False)  # repeat every N days
     last_done_at = Column(DateTime, nullable=True)
+    last_done_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     next_due_at = Column(DateTime, nullable=True)
     notify_days_before = Column(
         Integer, default=0, nullable=False
@@ -24,3 +25,8 @@ class CareSchedule(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     plant = relationship("Plant", back_populates="care_schedules")
+    last_done_by_user = relationship("User")
+
+    @property
+    def last_done_by(self) -> str | None:
+        return self.last_done_by_user.name if self.last_done_by_user else None

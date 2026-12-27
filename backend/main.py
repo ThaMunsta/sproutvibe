@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+import models.household  # noqa
 import models.journal  # noqa
 import models.plant  # noqa
 import models.push_subscription  # noqa
@@ -18,6 +19,7 @@ import models.watering  # noqa
 from core.database import Base, SessionLocal, engine
 from core.metrics import start_metrics_server
 from routes.auth import router as auth_router
+from routes.household import router as household_router
 from routes.journal import router as journal_router
 from routes.notifications import router as notifications_router
 from routes.plants import router as plants_router
@@ -206,10 +208,11 @@ async def send_due_notifications():
                 label = f"check if {plant.name}'s soil is dry yet"
             else:
                 label = f"{s.task_type} your {plant.name}"
-            if s.next_due_at < now:
-                user_overdue[plant.owner_id].append(label)
-            else:
-                user_tasks[plant.owner_id].append(label)
+            for member in plant.household.members:
+                if s.next_due_at < now:
+                    user_overdue[member.id].append(label)
+                else:
+                    user_tasks[member.id].append(label)
 
         all_user_ids = set(user_tasks) | set(user_overdue)
         for user_id in all_user_ids:
@@ -276,8 +279,12 @@ async def cleanup_demo_users():
             .filter(User.is_demo == True, User.demo_expires_at <= datetime.utcnow())  # noqa: E712
             .all()
         )
+        households = [u.household for u in expired]
         for u in expired:
             db.delete(u)
+        db.flush()
+        for h in households:
+            db.delete(h)
         db.commit()
         logger.info(f"Demo cleanup: deleted {len(expired)} expired demo user(s)")
     finally:
@@ -313,6 +320,11 @@ def _run_migrations():
         _add_col("care_schedules", "notify_hour", "INTEGER NOT NULL DEFAULT 8"),
         _add_col("care_schedules", "notify_days_before", "INTEGER NOT NULL DEFAULT 0"),
         _add_col("care_schedules", "snoozed_until", "TIMESTAMP"),
+        _add_col("care_schedules", "last_done_by_id", "INTEGER REFERENCES users(id)"),
+        # Nullable here, filled in by _assign_households right after.
+        _add_col("users", "household_id", "INTEGER REFERENCES households(id)"),
+        _add_col("users", "household_role", "VARCHAR NOT NULL DEFAULT 'owner'"),
+        _add_col("plants", "household_id", "INTEGER REFERENCES households(id)"),
         _add_col("users", "is_demo", bool_col),
         _add_col("users", "demo_expires_at", "TIMESTAMP"),
         _add_col("users", "token_version", "INTEGER NOT NULL DEFAULT 0"),
@@ -351,6 +363,34 @@ def _run_migrations():
         except Exception as e:
             # Benign: column already exists (SQLite raises "duplicate column name")
             logger.debug(f"Migration skipped (already applied): {stmt} — {e}")
+
+
+def _assign_households():
+    """Give accounts from before households existed one of their own.
+
+    Everyone keeps exactly the plants they had and nobody gains access to
+    anyone else's. Does nothing once every user and plant has a household.
+    """
+    from models.household import Household
+    from models.plant import Plant
+    from models.user import User
+
+    db = SessionLocal()
+    try:
+        users = db.query(User).filter(User.household_id.is_(None)).all()
+        for user in users:
+            user.household = Household(name=f"{user.name}'s household")
+        db.flush()
+        plants = db.query(Plant).filter(Plant.household_id.is_(None)).all()
+        for plant in plants:
+            plant.household_id = plant.owner.household_id
+        db.commit()
+        if users or plants:
+            logger.info(
+                f"Households: set up {len(users)} user(s) and {len(plants)} plant(s)"
+            )
+    finally:
+        db.close()
 
 
 def _migrate_settings_encryption():
@@ -408,6 +448,7 @@ async def lifespan(app: FastAPI):
     start_metrics_server()
     Base.metadata.create_all(bind=engine)
     _run_migrations()
+    _assign_households()
     _migrate_settings_encryption()
     if os.getenv("KIOSK_MODE", "false").lower() != "true":
         seed_admin()
@@ -467,6 +508,7 @@ os.makedirs("uploads", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 app.include_router(auth_router)
+app.include_router(household_router)
 app.include_router(plants_router)
 app.include_router(journal_router)
 app.include_router(watering_router)

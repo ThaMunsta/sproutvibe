@@ -17,6 +17,7 @@ from ai import (
     ProviderNotConfigured,
 )
 from core.database import get_db
+from core.households import get_household_plant, household_plants
 from core.security import get_current_user
 from models.plant import Plant
 from models.user import User
@@ -479,7 +480,10 @@ def health_summary(
             func.max(JournalEntry.entry_date).label("max_date"),
         )
         .join(Plant, Plant.id == JournalEntry.plant_id)
-        .filter(Plant.owner_id == current_user.id, JournalEntry.health.isnot(None))
+        .filter(
+            Plant.household_id == current_user.household_id,
+            JournalEntry.health.isnot(None),
+        )
         .group_by(JournalEntry.plant_id)
         .subquery()
     )
@@ -499,7 +503,7 @@ def health_summary(
 def list_plants(
     db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
-    return db.query(Plant).filter(Plant.owner_id == current_user.id).all()
+    return household_plants(db, current_user).all()
 
 
 async def _mirror_photo(url: str) -> str | None:
@@ -528,7 +532,11 @@ async def create_plant(
         data = data.model_copy(
             update={"photo_url": await _mirror_photo(data.photo_url)}
         )
-    plant = Plant(**data.model_dump(), owner_id=current_user.id)
+    plant = Plant(
+        **data.model_dump(),
+        owner_id=current_user.id,
+        household_id=current_user.household_id,
+    )
     db.add(plant)
     db.commit()
     db.refresh(plant)
@@ -541,13 +549,7 @@ def get_plant(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    plant = (
-        db.query(Plant)
-        .filter(Plant.id == plant_id, Plant.owner_id == current_user.id)
-        .first()
-    )
-    if not plant:
-        raise HTTPException(status_code=404, detail="Plant not found")
+    plant = get_household_plant(plant_id, db, current_user)
     return plant
 
 
@@ -558,13 +560,7 @@ def update_plant(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    plant = (
-        db.query(Plant)
-        .filter(Plant.id == plant_id, Plant.owner_id == current_user.id)
-        .first()
-    )
-    if not plant:
-        raise HTTPException(status_code=404, detail="Plant not found")
+    plant = get_household_plant(plant_id, db, current_user)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(plant, field, value)
     db.commit()
@@ -578,13 +574,7 @@ def delete_plant(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    plant = (
-        db.query(Plant)
-        .filter(Plant.id == plant_id, Plant.owner_id == current_user.id)
-        .first()
-    )
-    if not plant:
-        raise HTTPException(status_code=404, detail="Plant not found")
+    plant = get_household_plant(plant_id, db, current_user)
     db.delete(plant)
     db.commit()
 
@@ -596,13 +586,7 @@ async def upload_photo(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    plant = (
-        db.query(Plant)
-        .filter(Plant.id == plant_id, Plant.owner_id == current_user.id)
-        .first()
-    )
-    if not plant:
-        raise HTTPException(status_code=404, detail="Plant not found")
+    plant = get_household_plant(plant_id, db, current_user)
     ext = os.path.splitext(file.filename)[1]
     filename = f"{uuid.uuid4()}{ext}"
     path = os.path.join(UPLOAD_DIR, filename)

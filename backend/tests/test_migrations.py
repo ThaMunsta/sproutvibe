@@ -71,3 +71,11 @@ def test_snooze_column_is_added_to_existing_databases(monkeypatch):
     for dialect in ("sqlite", "postgresql"):
         sql = " ".join(_statements(dialect, monkeypatch))
         assert "snoozed_until TIMESTAMP" in sql
+
+
+def test_household_columns_are_added_to_existing_databases(monkeypatch):
+    for dialect in ("sqlite", "postgresql"):
+        sql = " ".join(_statements(dialect, monkeypatch))
+        assert sql.count("household_id INTEGER REFERENCES households(id)") == 2
+        assert "household_role VARCHAR NOT NULL DEFAULT 'owner'" in sql
+        assert "last_done_by_id INTEGER REFERENCES users(id)" in sql

@@ -10,7 +10,9 @@ class Plant(Base):
     __tablename__ = "plants"
 
     id = Column(Integer, primary_key=True, index=True)
+    # Who added it. Access goes by household_id, see core/households.py.
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    household_id = Column(Integer, ForeignKey("households.id"), nullable=False)
     name = Column(String, nullable=False)  # user-given nickname
     species = Column(String, nullable=True)  # botanical/common species name
     photo_url = Column(String, nullable=True)
@@ -20,6 +22,7 @@ class Plant(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     owner = relationship("User", back_populates="plants")
+    household = relationship("Household", back_populates="plants")
     journal_entries = relationship(
         "JournalEntry", back_populates="plant", cascade="all, delete-orphan"
     )
