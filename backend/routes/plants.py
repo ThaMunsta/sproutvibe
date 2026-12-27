@@ -3,6 +3,7 @@ import logging
 import os
 import uuid
 from datetime import datetime
+from typing import Literal
 
 import aiofiles
 import httpx
@@ -66,9 +67,10 @@ class SpeciesResult(BaseModel):
     cycle: str | None
     description: str | None
     source: str = "perenual"  # guide | perenual | inaturalist | floracodex
-    # From our own list of common house plants
+    # From our own list of common plants
     light: str | None = None
     care: list[CareTask] = []
+    outdoors: bool = False  # mostly grown outside
 
 
 def _from_guide(plant: house_plants.HousePlant) -> SpeciesResult:
@@ -85,6 +87,7 @@ def _from_guide(plant: house_plants.HousePlant) -> SpeciesResult:
         source="guide",
         light=plant.light,
         care=plant.care,
+        outdoors=plant.outdoors,
     )
 
 
@@ -92,6 +95,7 @@ def _with_advice(species: SpeciesResult) -> SpeciesResult:
     """Add our own advice, whichever database the species came from."""
     if known := house_plants.advice_for(species.scientific_name):
         species.light, species.care = known.light, known.care
+        species.outdoors = known.outdoors
     return species
 
 
@@ -452,12 +456,16 @@ async def _get_species(
     )
 
 
+Outdoors = Literal["open", "covered"]  # covered: outside, but rain doesn't reach it
+
+
 class PlantOut(BaseModel):
     id: int
     name: str
     species: str | None
     photo_url: str | None
     location: str | None
+    outdoors: Outdoors | None
     notes: str | None
     acquired_on: datetime | None
     created_at: datetime
@@ -471,6 +479,7 @@ class PlantCreate(BaseModel):
     species: str | None = None
     photo_url: str | None = None
     location: str | None = None
+    outdoors: Outdoors | None = None
     notes: str | None = None
     acquired_on: datetime | None = None
 
@@ -479,6 +488,8 @@ class PlantUpdate(BaseModel):
     name: str | None = None
     species: str | None = None
     location: str | None = None
+    # Unlike the others this can be set to null, which means indoors
+    outdoors: Outdoors | None = None
     notes: str | None = None
     acquired_on: datetime | None = None
 
@@ -590,12 +601,15 @@ def update_plant(
     )
     if not plant:
         raise HTTPException(status_code=404, detail="Plant not found")
-    old_species = plant.species
+    before = (plant.species, plant.outdoors)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(plant, field, value)
-    if plant.species != old_species:
+    if "outdoors" in data.model_fields_set:
+        plant.outdoors = data.outdoors
+    if (plant.species, plant.outdoors) != before:
+        # What it needs in winter depends on the one, the weather on the other
         for schedule in plant.care_schedules:
-            schedule.reschedule()  # what it needs in winter depends on the species
+            schedule.reschedule()
     db.commit()
     db.refresh(plant)
     return plant

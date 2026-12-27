@@ -21,6 +21,8 @@ class ScheduleOut(BaseModel):
     winter_days: int | None  # None: automatic, 0: paused
     auto_winter_days: int | None  # what automatic means here, None: no winter mode
     paused_until: date | None
+    follows_weather: bool  # outside, and we know where
+    rained_on: date | None  # rain did the watering that day
     notify_days_before: int
     last_done_at: datetime | None
     next_due_at: datetime | None
@@ -91,7 +93,7 @@ def _suggest_frequency(schedule: CareSchedule, now: datetime) -> int | None:
     ):
         return None
     dry_at = min(now, schedule.snoozed_until)
-    days = round((dry_at - schedule.last_done_at).total_seconds() / 86400)
+    days = round(schedule.days_to_dry(dry_at) or 0)
     return days if days > schedule.days_at(now) else None
 
 

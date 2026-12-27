@@ -3,6 +3,7 @@
 import asyncio
 import json
 import sys
+from typing import Literal
 
 from mcp.server.mcpserver import MCPServer
 
@@ -37,6 +38,9 @@ def _fmt_plant(p: dict) -> str:
         parts.append(f"Species: {p['species']}")
     if p.get("location"):
         parts.append(f"Location: {p['location']}")
+    if p.get("outdoors"):
+        roof = " (under a roof)" if p["outdoors"] == "covered" else ""
+        parts.append(f"Outdoors{roof}")
     if p.get("notes"):
         parts.append(f"Notes: {p['notes']}")
     return " | ".join(parts)
@@ -46,7 +50,10 @@ def _fmt_schedule(s: dict) -> str:
     due = s.get("next_due_at", "unknown")
     if s.get("paused_until"):
         due = f"paused for winter until {s['paused_until']}"
-    return f"[{s['id']}] {s['task_type']} every {s['frequency_days']} days — next due: {due}"
+    every = f"every {s['frequency_days']} days"
+    if s.get("follows_weather"):
+        every += ", adjusted to the weather"
+    return f"[{s['id']}] {s['task_type']} {every} — next due: {due}"
 
 
 def _fmt_journal(e: dict) -> str:
@@ -190,6 +197,7 @@ async def add_plant(
     species: str | None = None,
     location: str | None = None,
     notes: str | None = None,
+    outdoors: Literal["open", "covered"] | None = None,
 ) -> str:
     """Add a new plant to Sprout.
 
@@ -198,11 +206,17 @@ async def add_plant(
         species: Common or scientific species name (optional).
         location: Where the plant lives (e.g. "Living room window").
         notes: Any extra notes about the plant.
+        outdoors: "open" if it lives outside, "covered" if it is outside where
+            rain doesn't reach it (optional).
     """
     client = get_client()
     try:
         plant = await client.create_plant(
-            name=name, species=species, location=location, notes=notes
+            name=name,
+            species=species,
+            location=location,
+            notes=notes,
+            outdoors=outdoors,
         )
     except SproutAPIError as e:
         return _err(e)
@@ -216,6 +230,7 @@ async def update_plant(
     species: str | None = None,
     location: str | None = None,
     notes: str | None = None,
+    outdoors: Literal["open", "covered", "no"] | None = None,
 ) -> str:
     """Update an existing plant's details.
 
@@ -225,11 +240,19 @@ async def update_plant(
         species: New species name (optional).
         location: New location (optional).
         notes: New notes (optional).
+        outdoors: "open" if it lives outside, "covered" if it is outside where
+            rain doesn't reach it, "no" if it is
+            indoors (optional).
     """
     client = get_client()
     try:
         plant = await client.update_plant(
-            plant_id, name=name, species=species, location=location, notes=notes
+            plant_id,
+            name=name,
+            species=species,
+            location=location,
+            notes=notes,
+            outdoors=outdoors,
         )
     except SproutAPIError as e:
         return _err(e)

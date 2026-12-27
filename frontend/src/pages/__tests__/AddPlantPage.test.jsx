@@ -13,7 +13,7 @@ vi.mock('../../api/plants', () => ({
 }))
 vi.mock('../../api/watering', () => ({ createSchedule: vi.fn().mockResolvedValue({}) }))
 
-import { searchSpecies, getSpecies, getWikiDescription, getAiCare } from '../../api/plants'
+import { createPlant, searchSpecies, getSpecies, getWikiDescription, getAiCare } from '../../api/plants'
 import { createSchedule } from '../../api/watering'
 
 const species = {
@@ -65,6 +65,22 @@ describe('AddPlantPage care suggestions', () => {
     ...species, watering_days: 3, light: 'Bright light',
     care: [{ task_type: 'water', frequency_days: 7, notes: 'Top half dry' }, { task_type: 'fertilize', frequency_days: 30, notes: null }],
   }
+
+  it.each([[true, 'Outdoor plant', 'open'], [false, 'House plant', null]])(
+    'knows which plants live outside: %s', async (outdoors, label, saved) => {
+      const found = { ...ours, outdoors, source: 'guide' }
+      searchSpecies.mockResolvedValue([found])
+      getSpecies.mockResolvedValue(found)
+      render(<MemoryRouter><AddPlantPage /></MemoryRouter>)
+      await userEvent.type(screen.getByPlaceholderText(/Snake plant/), 'monstera')
+      expect(await screen.findByText(label)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: /Swiss cheese plant/ }))
+      await screen.findByText('From our plant guide')
+      expect(screen.getByLabelText('Indoors or outdoors')).toHaveDisplayValue(outdoors ? 'Outdoors' : 'Indoors')
+      expect(!!screen.queryByText(/pot in usual summer weather/)).toBe(outdoors)
+      await userEvent.click(screen.getByRole('button', { name: /Add plant \+/ }))
+      expect(createPlant).toHaveBeenCalledWith(expect.objectContaining({ outdoors: saved }))
+    })
 
   it('prefers our own advice for common house plants', async () => {
     await pick(ours)

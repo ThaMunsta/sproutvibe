@@ -12,6 +12,9 @@ describe('intervalText', () => {
     ['Every 7 days', { ...water, winter_days: 7 }],
     // Winter mode is off, whatever was picked for the task before
     ['Every 7 days', { ...water, winter_days: 0, auto_winter_days: null }],
+    // Outside the weather takes care of winter too, unless somebody chose
+    ['Every 7 days, adjusted to the weather', { ...water, follows_weather: true }],
+    ['Every 7 days, adjusted to the weather, not in winter', { ...water, follows_weather: true, winter_days: 0 }],
     ['Every 1 day', { frequency_days: 1, winter_days: null, auto_winter_days: 1 }],
   ])('%s', (text, schedule) => expect(intervalText(schedule)).toBe(text))
 })
@@ -23,6 +26,7 @@ describe('the choice for winter', () => {
   it('says what automatic comes down to', () => {
     expect(automaticText(water)).toBe('automatic (every 9 days)')
     expect(automaticText({ auto_winter_days: 0 })).toBe('automatic (paused)')
+    expect(automaticText({ ...water, follows_weather: true })).toBe('automatic (by the weather)')
   })
 })
 

@@ -15,6 +15,8 @@ class Plant(Base):
     species = Column(String, nullable=True)  # botanical/common species name
     photo_url = Column(String, nullable=True)
     location = Column(String, nullable=True)  # e.g. "Living room window"
+    # "open" if it lives outside, "covered" if rain doesn't reach it there
+    outdoors = Column(String, nullable=True)
     notes = Column(Text, nullable=True)
     acquired_on = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)

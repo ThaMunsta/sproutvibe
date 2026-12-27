@@ -10,6 +10,7 @@ vi.mock('../../api/plants', () => ({
   getPlants: vi.fn().mockResolvedValue([{ id: 1, name: 'Fern' }]),
   getHealthSummary: vi.fn().mockResolvedValue([]),
 }))
+vi.mock('../../api/weather', () => ({ getWeather: vi.fn().mockResolvedValue(null) }))
 vi.mock('../../api/watering', () => ({
   getDueTasks: vi.fn(),
   markDone: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock('../../api/watering', () => ({
 }))
 
 import { getDueTasks, markDone, snoozeSchedule, updateSchedule } from '../../api/watering'
+import { getWeather } from '../../api/weather'
 
 // Same shape as the API: UTC, no timezone suffix
 const utc = (days) => new Date(Date.now() + days * 86400000).toISOString().replace('Z', '')
@@ -39,6 +41,27 @@ describe('DashboardPage due tasks', () => {
   it('shows the saved instructions', async () => {
     await renderWith(task({ notes: 'Top 3 cm should be dry' }))
     expect(screen.getByText('Top 3 cm should be dry')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['cold', { is_hot: false, high: 9, low_tonight: 1.4, too_cold_for: [{ id: 3, name: 'Tom' }, { id: 4, name: 'Basil' }] }],
+    ['hot', { is_hot: true, high: 34, low_tonight: null, too_cold_for: [] }],
+    ['mild', { is_hot: false, high: 20, low_tonight: null, too_cold_for: [] }],
+    ['unknown', null],
+  ])('says so if the weather is bad for plants outside: %s', async (kind, weather) => {
+    getWeather.mockResolvedValueOnce(weather)
+    await renderWith(task())
+    const cold = screen.queryByText('🥶 Cold night coming, 1 °C (35 °F)')
+    const hot = screen.queryByText('☀️ Hot today, 34 °C (93 °F)')
+    expect([!!cold, !!hot]).toEqual([kind === 'cold', kind === 'hot'])
+    if (cold) expect(screen.getByRole('link', { name: 'Basil' })).toHaveAttribute('href', '/plants/4')
+    expect(!!screen.queryByRole('link', { name: /Open-Meteo/ })).toBe(['cold', 'hot'].includes(kind))
+  })
+
+  it('still shows the tasks when the weather fails', async () => {
+    getWeather.mockRejectedValueOnce(new Error('no'))
+    await renderWith(task({ notes: 'Sip' }))
+    expect(screen.getByText('Sip')).toBeInTheDocument()
   })
 
   it('postpones a watering when the soil is still wet', async () => {

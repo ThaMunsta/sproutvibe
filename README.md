@@ -273,8 +273,8 @@ setting up.
 
 ## Care advice
 
-The app knows how to water, feed and place about 120 common house plants, without
-an API key or internet. Close relatives get the same advice. Perenual and the AI
+The app knows how to water, feed and place about 120 common house plants and 60 for
+the balcony or patio, without an API key or internet. Close relatives get the same advice. Perenual and the AI
 provider are only asked for plants it doesn't cover.
 
 The list is in [`backend/house_plants/plants.yaml`](backend/house_plants/plants.yaml),
@@ -293,6 +293,26 @@ them. Pick your winter under **Settings → Plant care**, and in those months:
 - plants that grow or bloom in winter, such as cyclamen, are left alone
 
 You can also pick an interval for winter yourself, for each task.
+
+---
+
+## Outdoor plants and weather
+
+A plant can live indoors, outdoors, or outdoors under a roof. Once you set a
+town under **Settings → Plant care**, watering of the plants outside follows the
+weather there:
+
+- Hot, dry days bring the next watering closer, cool ones put it off. On days we
+  know the weather of, this replaces winter mode for watering.
+- 10 mm of rain counts as a watering, less rain counts for part of one. Under a
+  roof it doesn't count. A due task goes away when it has rained enough.
+- When a night gets too cold for some of the plants, you get one message about it
+  with your reminders.
+
+The weather comes from [Open-Meteo](https://open-meteo.com/), which needs no key
+and is free for [non-commercial use](https://open-meteo.com/en/terms). The server
+asks for it every few hours, and only sends the location, rounded to about 10 km.
+Looking up a town sends what you typed. Without a location it is never contacted.
 
 ---
 

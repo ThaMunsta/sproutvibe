@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Float, Integer, String
 from sqlalchemy.orm import relationship
 
 from core.database import Base
@@ -23,5 +23,14 @@ class User(Base):
 
     # When it is winter there: a key of core.seasons.WINTERS, or "off"
     winter = Column(String, nullable=False, default="off", server_default="off")
+    # Where they live, for the weather (see core/weather.py). Empty until they say so.
+    place = Column(String, nullable=True)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
+    timezone = Column(String, nullable=True)
+    weather_at = Column(DateTime, nullable=True)  # when we last got it
 
     plants = relationship("Plant", back_populates="owner", cascade="all, delete-orphan")
+    weather = relationship(
+        "WeatherDay", cascade="all, delete-orphan", order_by="WeatherDay.day"
+    )

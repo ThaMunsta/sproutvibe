@@ -72,3 +72,13 @@ def test_snooze_and_notes_columns_are_added_to_existing_databases(monkeypatch):
         sql = " ".join(_statements(dialect, monkeypatch))
         assert "notes TEXT" in sql
         assert "snoozed_until TIMESTAMP" in sql
+
+
+def test_weather_columns_are_added_to_existing_databases(monkeypatch):
+    for dialect in ("sqlite", "postgresql"):
+        sql = " ".join(_statements(dialect, monkeypatch))
+        assert "plants ADD COLUMN" in sql and "outdoors VARCHAR" in sql
+        for column in ("place VARCHAR", "latitude FLOAT", "longitude FLOAT"):
+            assert column in sql
+        assert "timezone VARCHAR" in sql
+        assert "weather_at TIMESTAMP" in sql

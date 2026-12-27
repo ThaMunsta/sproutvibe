@@ -1,4 +1,4 @@
-"""Care advice for common house plants, from plants.yaml.
+"""Care advice for common house, balcony and patio plants, from plants.yaml.
 
 It works without API keys or internet, and covers what people actually have at
 home. The plant databases know far more species, but mostly not their care.
@@ -15,6 +15,7 @@ from ai.care import CareTask
 
 FEEDING = "At half the dose on the label, and not in winter."
 FEEDING_ALL_YEAR = "While it is growing, at half the dose on the label."
+FEEDING_OUTDOORS = "At the dose on the label, from spring until late summer."
 
 
 class HousePlant(BaseModel):
@@ -25,6 +26,8 @@ class HousePlant(BaseModel):
     care: list[CareTask]
     winter_stretch: float  # how much longer to wait between waterings
     feeds_in_winter: bool
+    outdoors: bool  # mostly grown outside
+    coldest: int  # night it can be outside, in °C
 
 
 def _words(text: str) -> list[str]:
@@ -41,6 +44,12 @@ _by_id: dict[str, HousePlant] = {}
 _by_species: dict[str, HousePlant] = {}
 _by_genus: dict[str, HousePlant] = {}
 _searchable: list[tuple[list[list[str]], HousePlant]] = []
+
+
+def _feeding(entry: dict[str, Any]) -> str:
+    if entry.get("outdoors"):
+        return FEEDING_OUTDOORS
+    return FEEDING_ALL_YEAR if entry.get("winter") == "grows" else FEEDING
 
 
 def _load() -> None:
@@ -60,7 +69,7 @@ def _load() -> None:
                 CareTask(
                     task_type="fertilize",
                     frequency_days=entry["feed"],
-                    notes=FEEDING_ALL_YEAR if winter == "grows" else FEEDING,
+                    notes=_feeding(entry),
                 )
             )
         plant = HousePlant(
@@ -71,6 +80,8 @@ def _load() -> None:
             care=care,
             winter_stretch=1 if winter else data["winter"][entry["soil"]],
             feeds_in_winter=winter == "grows",
+            outdoors=entry.get("outdoors", False),
+            coldest=entry.get("cold", 5 if entry["soil"] == "dry" else 10),
         )
         _by_id[plant.id] = plant
         for species in entry["species"]:

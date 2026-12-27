@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { createPlant, searchSpecies, getSpecies, getWikiDescription, getAiCare } from '../api/plants'
 import { createSchedule } from '../api/watering'
 import { resolveMediaUrl } from '../api/client'
+import OutdoorsSelect from '../components/OutdoorsSelect'
 
 function useDebounce(value, delay) {
   const [debounced, setDebounced] = useState(value)
@@ -19,11 +20,13 @@ const SOURCE_CONFIG = {
   guide:       { label: 'House plant', cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
   perenual:    { label: 'Perenual',    cls: 'bg-blue-50 text-blue-500 dark:bg-blue-900/30 dark:text-blue-400' },
   floracodex:  { label: 'FloraCodex',  cls: 'bg-purple-50 text-purple-500 dark:bg-purple-900/30 dark:text-purple-400' },
+  patio:       { label: 'Outdoor plant', cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
   inaturalist: { label: 'iNaturalist', cls: 'bg-teal-50 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400' },
 }
 
 const CARE_SOURCES = {
   guide:    { label: 'From our plant guide', note: 'A starting point for an average home. Check the soil before watering.' },
+  patio:    { label: 'From our plant guide', note: 'A starting point for a pot in usual summer weather. Check the soil before watering.' },
   perenual: { label: 'From Perenual', note: 'A rough guide from the Perenual plant database. Check the soil before watering.' },
   ai:       { label: 'AI suggestion', note: 'These are AI suggestions — always verify with a reliable plant care source.' },
 }
@@ -35,7 +38,7 @@ const withLabel = ({ task_type, frequency_days, notes }) => ({
 // What is known without asking an AI provider: our own advice for common house
 // plants if there is any, or else what Perenual says about watering.
 function knownCare(species) {
-  if (species.care?.length) return { source: 'guide', tasks: species.care.map(withLabel) }
+  if (species.care?.length) return { source: species.outdoors ? 'patio' : 'guide', tasks: species.care.map(withLabel) }
   if (species.watering_days) {
     return { source: 'perenual', tasks: [withLabel({ task_type: 'water', frequency_days: species.watering_days })] }
   }
@@ -44,7 +47,7 @@ function knownCare(species) {
 
 export default function AddPlantPage() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ name: '', species: '', location: '', notes: '', photo_url: null })
+  const [form, setForm] = useState({ name: '', species: '', location: '', outdoors: null, notes: '', photo_url: null })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -112,6 +115,7 @@ export default function AddPlantPage() {
         ...f,
         name: f.name || species.common_name,
         species: species.scientific_name || species.common_name,
+        outdoors: species.outdoors ? 'open' : null,
         notes: f.notes || species.description || '',
         photo_url: f.photo_url || species.thumbnail || null,
       }))
@@ -121,6 +125,7 @@ export default function AddPlantPage() {
         ...f,
         name: f.name || preview.common_name,
         species: preview.scientific_name || preview.common_name,
+        outdoors: preview.outdoors ? 'open' : null,
         photo_url: f.photo_url || preview.thumbnail || null,
       }))
     } finally {
@@ -171,7 +176,7 @@ export default function AddPlantPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. Monstera, Snake plant, Fiddle leaf fig…"
+              placeholder="e.g. Monstera, Snake plant, Tomato…"
               className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
             />
             {(searching || loadingDetails) && (
@@ -196,7 +201,7 @@ export default function AddPlantPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="font-medium text-gray-800 dark:text-gray-100 text-sm truncate">{r.common_name || r.scientific_name}</p>
-                        {(() => { const src = SOURCE_CONFIG[r.source] || { label: r.source, cls: 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400' }; return (
+                        {(() => { const src = SOURCE_CONFIG[r.source === 'guide' && r.outdoors ? 'patio' : r.source] || { label: r.source, cls: 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400' }; return (
                           <span className={`shrink-0 text-xs px-1.5 py-0.5 rounded font-medium ${src.cls}`}>{src.label}</span>
                         )})()}
                       </div>
@@ -220,7 +225,7 @@ export default function AddPlantPage() {
                 <p className="font-semibold text-gray-800 dark:text-gray-100">{selected.common_name}</p>
                 <p className="text-sm text-gray-500 dark:text-gray-400 italic">{selected.scientific_name}</p>
               </div>
-              <button type="button" onClick={() => { setSelected(null); setSchedules([]); setCareError(null); setForm(f => ({ ...f, photo_url: null })) }}
+              <button type="button" onClick={() => { setSelected(null); setSchedules([]); setCareError(null); setForm(f => ({ ...f, outdoors: null, photo_url: null })) }}
                 className="text-gray-300 dark:text-gray-600 hover:text-gray-500 self-start text-lg leading-none">×</button>
             </div>
 
@@ -320,6 +325,11 @@ export default function AddPlantPage() {
             placeholder="e.g. Living room window"
             className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
           />
+        </div>
+        <div>
+          <label htmlFor="plant-outdoors" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Indoors or outdoors</label>
+          <OutdoorsSelect id="plant-outdoors" value={form.outdoors} onChange={(outdoors) => setForm({ ...form, outdoors })} className="px-4 py-2.5" />
+          {form.outdoors && <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Its watering follows the weather once you set your location in Settings.</p>}
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description / notes</label>

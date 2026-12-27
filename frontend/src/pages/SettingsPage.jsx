@@ -6,6 +6,7 @@ import { getServerUrl, clearServerUrl } from '../api/client'
 import { getVapidPublicKey, subscribeUser, unsubscribeUser } from '../api/notifications'
 import { changePassword, updateMe } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
+import PlaceSection from '../components/PlaceSection'
 import WinterSection from '../components/WinterSection'
 
 // Each integration is defined here — add new ones by extending this array
@@ -582,7 +583,10 @@ export default function SettingsPage({ theme, setTheme }) {
 
       <section className="mb-8">
         <h2 className="text-sm font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4">Plant care</h2>
-        <WinterSection />
+        <div className="space-y-4">
+          <WinterSection />
+          <PlaceSection />
+        </div>
       </section>
 
       <section className="mb-8">

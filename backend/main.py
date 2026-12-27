@@ -15,6 +15,7 @@ import models.setting  # noqa
 # Import all models so SQLAlchemy creates the tables
 import models.user  # noqa
 import models.watering  # noqa
+import models.weather  # noqa
 from core.config import USER_AGENT
 from core.database import Base, SessionLocal, engine
 from core.metrics import start_metrics_server
@@ -25,6 +26,7 @@ from routes.plants import router as plants_router
 from routes.settings import router as settings_router
 from routes.watering import router as watering_router
 from routes.watering import router_global as watering_global_router
+from routes.weather import router as weather_router
 
 logger = logging.getLogger("planta")
 
@@ -169,9 +171,11 @@ async def send_due_notifications():
     from collections import defaultdict
     from datetime import datetime, timedelta
 
+    from core.weather import cold_message, cold_tonight
     from models.plant import Plant
     from models.push_subscription import PushSubscription
     from models.setting import Setting
+    from models.user import User
     from models.watering import CareSchedule
     from routes.notifications import send_push
 
@@ -213,7 +217,13 @@ async def send_due_notifications():
             else:
                 user_tasks[plant.owner_id].append(label)
 
-        all_user_ids = set(user_tasks) | set(user_overdue)
+        cold = {
+            user.id: night
+            for user in db.query(User).filter(User.place.isnot(None))
+            if (night := cold_tonight(user, now, only_new=True))
+        }
+
+        all_user_ids = set(user_tasks) | set(user_overdue) | set(cold)
         for user_id in all_user_ids:
             # Check user's notification preferences
             enabled_row = (
@@ -243,10 +253,16 @@ async def send_due_notifications():
             if not subs:
                 continue
 
+            if user_id in cold:
+                for sub in subs:
+                    send_push(sub, *cold_message(*cold[user_id]))
+
             overdue = user_overdue.get(user_id, [])
             due = user_tasks.get(user_id, [])
             all_tasks = overdue + due
             count = len(all_tasks)
+            if not count:
+                continue
 
             if overdue:
                 title = f"🌱 SproutVibe — {len(overdue)} task{'s' if len(overdue) != 1 else ''} overdue"
@@ -261,6 +277,20 @@ async def send_due_notifications():
 
             for sub in subs:
                 send_push(sub, title, body)
+    finally:
+        db.close()
+
+
+def refresh_weather():
+    """Hourly job: new weather for accounts that had none for a few hours.
+
+    Not async, so it runs in a thread and a slow answer holds up nobody else.
+    """
+    from core.weather import refresh_all
+
+    db = SessionLocal()
+    try:
+        refresh_all(db)
     finally:
         db.close()
 
@@ -317,10 +347,16 @@ def _run_migrations():
         _add_col("care_schedules", "notes", "TEXT"),
         _add_col("care_schedules", "snoozed_until", "TIMESTAMP"),
         _add_col("care_schedules", "winter_days", "INTEGER"),
+        _add_col("plants", "outdoors", "VARCHAR"),
         _add_col("users", "is_demo", bool_col),
         _add_col("users", "demo_expires_at", "TIMESTAMP"),
         _add_col("users", "token_version", "INTEGER NOT NULL DEFAULT 0"),
         _add_col("users", "winter", "VARCHAR NOT NULL DEFAULT 'off'"),
+        _add_col("users", "place", "VARCHAR"),
+        _add_col("users", "latitude", "FLOAT"),
+        _add_col("users", "longitude", "FLOAT"),
+        _add_col("users", "timezone", "VARCHAR"),
+        _add_col("users", "weather_at", "TIMESTAMP"),
     ]
 
     if is_pg:
@@ -427,6 +463,11 @@ async def lifespan(app: FastAPI):
         scheduler.add_job(
             send_due_notifications, "interval", id="hourly_notifications", hours=1
         )
+        # Not at the same moment on every server that runs this, as the weather
+        # service is free.
+        scheduler.add_job(
+            refresh_weather, "interval", id="hourly_weather", hours=1, jitter=900
+        )
         scheduler.add_job(
             cleanup_demo_users, "cron", id="nightly_demo_cleanup", hour=2, minute=0
         )
@@ -476,6 +517,7 @@ app.include_router(plants_router)
 app.include_router(journal_router)
 app.include_router(watering_router)
 app.include_router(watering_global_router)
+app.include_router(weather_router)
 app.include_router(settings_router)
 app.include_router(notifications_router)
 

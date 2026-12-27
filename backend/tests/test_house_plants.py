@@ -53,10 +53,15 @@ def test_every_plant_makes_sense():
         if plant["soil"] in ("wet", "bog"):
             assert plant["water"] <= 4, plant["name"]
         unknown = plant.keys() - set(
-            "name also species genus water soil feed light winter".split()
+            "name also species genus water soil feed light winter outdoors cold".split()
         )
         assert not unknown, plant["name"]
         assert plant.get("winter") in (None, "grows", "blooms"), plant["name"]
+        assert -15 <= plant.get("cold", 10) <= 10, plant["name"]
+        assert "cold" in plant or not plant.get("outdoors"), plant["name"]
+        # The advice for a window sill is of no use on a patio
+        outside = plant["light"] in ("full", "part", "shade")
+        assert outside == plant.get("outdoors", False), plant["name"]
 
 
 # ── Finding a plant ──────────────────────────────────────────────────────────
@@ -76,6 +81,12 @@ def test_every_plant_makes_sense():
         ("pothos", "Pothos"),
         ("rubber plant", "Rubber plant"),
         ("calathea lancifolia", "Rattlesnake plant"),
+        ("tomato", "Tomato"),
+        ("chilli", "Pepper"),
+        ("geranium", "Geranium"),
+        ("rose", "Rose"),
+        ("azalea", "Azalea"),
+        ("fig tree", "Fig tree"),
     ],
 )
 def test_search(query, first):
@@ -97,6 +108,10 @@ def test_search_without_a_match(query):
         ("Philodendron 'Pink Princess'", "Heartleaf philodendron"),
         ("Alocasia \u00d7 amazonica", "Alocasia"),
         ("Ficus elastica", "Rubber plant"),
+        ("Rosa gallica", "Rose"),
+        ("Ficus carica", "Fig tree"),
+        ("Ficus benjamina", "Weeping fig"),
+        ("Sempervivum tectorum", "Hens and chicks"),
         ("Quercus robur", None),
         ("", None),
         (None, None),
@@ -138,6 +153,17 @@ def test_it_works_without_internet_or_keys(client, auth_headers, web):
     assert care["water"]["frequency_days"] == 14
     assert "dry all the way down" in care["water"]["notes"]
     assert r.json()["light"]
+
+
+def test_plants_for_outside_say_so(client, auth_headers):
+    url = "/plants/species/search?q="
+    for name, outdoors, feeding in (
+        ("tomato", True, "until late summer"),
+        ("monstera", False, "not in winter"),
+    ):
+        first = client.get(url + name, headers=auth_headers).json()[0]
+        assert first["outdoors"] == outdoors
+        assert feeding in first["care"][1]["notes"]
 
 
 def test_unknown_guide_plant(client, auth_headers):

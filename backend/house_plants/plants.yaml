@@ -1,4 +1,4 @@
-# Common house plants and how to look after them.
+# Common house, balcony and patio plants, and how to look after them.
 #
 #   name     what most people call it
 #   also     other names to find it by
@@ -8,12 +8,17 @@
 #   water    days between waterings, for a plant indoors in spring and summer.
 #            Where guides give a range this is the short end of it. The advice
 #            says when to wait, and "Still wet" then stretches the interval.
+#            For outdoor plants: in a pot, on a usual summer day without rain
 #   soil     which of the watering advice below applies
 #   feed     days between feeding, none if left out
 #   light    which of the light advice below applies
 #   winter   grows: needs the same in winter as in the rest of the year
 #            blooms: the same water, but no feeding
 #            if left out it needs less water, see below, and no feeding
+#   outdoors true for plants that mostly live outside, in a pot
+#   cold     the coldest night it can be outside, in °C. There is some margin in
+#            it, as roots in a pot get colder than roots in the ground. If left
+#            out: 5 for plants that want dry soil, 10 for all others
 
 soil:
   dry: Water once the soil is dry all the way down. Too much water harms it more than too little. In winter it needs far less.
@@ -29,6 +34,8 @@ soil:
   vase: Change the water it stands in, or keep the soil lightly moist if it is planted. It prefers rainwater or filtered water.
   mounted: Soak the root ball or the board in water for ten minutes, then let it drip dry.
   rain: Keep the soil moist, with rainwater if you can. Lime in tap water turns its leaves yellow.
+  pot: Water when the top 3 cm (1 inch) of the soil is dry, until it runs out at the bottom. On hot days that can be every day.
+  thirsty: Never let the soil dry out completely. Water the soil rather than the leaves. In a small pot it can need it twice on a hot day.
 
 # How much longer to wait between waterings in winter: 2 is twice as long
 winter:
@@ -45,12 +52,17 @@ winter:
   vase: 1
   mounted: 1.25
   rain: 1.25
+  pot: 2
+  thirsty: 2
 
 light:
   low: Copes with a darker spot, grows better in bright light without direct sun
   medium: Medium to bright light, without direct sun
   bright: Bright light, without strong midday sun
   sun: As much sun as possible, right at a window
+  full: Full sun, at least six hours a day
+  part: Morning sun, with some shade in the afternoon
+  shade: Shade, or a little morning sun
 
 plants:
   # ── Climbers and big leaves ───────────────────────────────────────────────
@@ -68,7 +80,7 @@ plants:
   - {name: Anthurium, also: [Flamingo flower, laceleaf], species: [Anthurium andraeanum], genus: [Anthurium], water: 7, soil: top, feed: 45, light: bright}
   - {name: Alocasia, also: [Elephant ear, African mask plant], species: [Alocasia amazonica], genus: [Alocasia], water: 7, soil: top, feed: 30, light: bright}
   - {name: Caladium, also: [Angel wings], species: [Caladium bicolor], genus: [Caladium], water: 4, soil: moist, feed: 30, light: medium}
-  - {name: English ivy, also: [Common ivy], species: [Hedera helix], genus: [Hedera], water: 6, soil: top, feed: 30, light: medium}
+  - {name: English ivy, also: [Common ivy], species: [Hedera helix], genus: [Hedera], water: 6, soil: top, feed: 30, light: medium, cold: -10}
   - {name: Hoya, also: [Wax plant, porcelain flower], species: [Hoya carnosa], genus: [Hoya], water: 10, soil: half, feed: 30, light: bright}
   - {name: Lipstick plant, species: [Aeschynanthus radicans], genus: [Aeschynanthus], water: 7, soil: top, feed: 30, light: bright}
   - {name: Goldfish plant, species: [Nematanthus gregarius], genus: [Nematanthus, Columnea], water: 7, soil: top, feed: 30, light: bright}
@@ -99,13 +111,13 @@ plants:
   - {name: Banana plant, species: [Musa acuminata], genus: [Musa], water: 4, soil: moist, feed: 14, light: sun}
   - {name: Norfolk Island pine, species: [Araucaria heterophylla], water: 7, soil: top, feed: 30, light: bright}
   - {name: Ming aralia, species: [Polyscias fruticosa], genus: [Polyscias], water: 7, soil: top, feed: 30, light: bright}
-  - {name: Japanese aralia, also: [Paper plant], species: [Fatsia japonica], water: 7, soil: top, feed: 30, light: medium}
+  - {name: Japanese aralia, also: [Paper plant], species: [Fatsia japonica], water: 7, soil: top, feed: 30, light: medium, cold: -5}
   - {name: Ti plant, also: [Good luck plant], species: [Cordyline fruticosa, Cordyline terminalis], genus: [Cordyline], water: 7, soil: top, feed: 30, light: bright}
   - {name: Yucca, also: [Spineless yucca], species: [Yucca gigantea, Yucca elephantipes, Yucca guatemalensis], genus: [Yucca], water: 14, soil: dry, feed: 60, light: sun}
   - {name: Coffee plant, species: [Coffea arabica], genus: [Coffea], water: 6, soil: moist, feed: 30, light: bright}
-  - {name: Lemon tree, also: [Citrus, orange tree, lime tree, calamondin], species: [Citrus limon], genus: [Citrus], water: 6, soil: top, feed: 14, light: sun}
+  - {name: Lemon tree, also: [Citrus, orange tree, lime tree, calamondin], species: [Citrus limon], genus: [Citrus], water: 6, soil: top, feed: 14, light: sun, cold: 5}
   - {name: Avocado, species: [Persea americana], water: 7, soil: top, feed: 30, light: sun}
-  - {name: Olive tree, species: [Olea europaea], water: 10, soil: half, feed: 30, light: sun}
+  - {name: Olive tree, species: [Olea europaea], water: 10, soil: half, feed: 30, light: sun, cold: -5}
 
   # ── Palms ─────────────────────────────────────────────────────────────────
   - {name: Areca palm, also: [Golden cane palm, butterfly palm], species: [Dypsis lutescens, Chrysalidocarpus lutescens], water: 7, soil: top, feed: 30, light: bright}
@@ -115,7 +127,7 @@ plants:
   - {name: Majesty palm, species: [Ravenea rivularis], water: 4, soil: moist, feed: 30, light: bright}
   - {name: Lady palm, species: [Rhapis excelsa], genus: [Rhapis], water: 7, soil: top, feed: 60, light: medium}
   - {name: Ponytail palm, also: [Elephant's foot], species: [Beaucarnea recurvata, Nolina recurvata], genus: [Beaucarnea], water: 14, soil: dry, feed: 60, light: sun}
-  - {name: Sago palm, species: [Cycas revoluta], genus: [Cycas], water: 14, soil: half, feed: 60, light: bright}
+  - {name: Sago palm, species: [Cycas revoluta], genus: [Cycas], water: 14, soil: half, feed: 60, light: bright, cold: 0}
 
   # ── Leafy plants ──────────────────────────────────────────────────────────
   - {name: Spider plant, also: [Airplane plant], species: [Chlorophytum comosum], genus: [Chlorophytum], water: 7, soil: top, feed: 30, light: medium}
@@ -123,7 +135,7 @@ plants:
   - {name: Aluminum plant, also: [Aluminium plant], species: [Pilea cadierei], water: 7, soil: top, feed: 30, light: medium}
   - {name: Baby rubber plant, also: [Peperomia], species: [Peperomia obtusifolia], genus: [Peperomia], water: 10, soil: half, feed: 45, light: medium}
   - {name: Watermelon peperomia, species: [Peperomia argyreia], water: 7, soil: half, feed: 45, light: medium}
-  - {name: Cast iron plant, species: [Aspidistra elatior], genus: [Aspidistra], water: 10, soil: half, feed: 60, light: low}
+  - {name: Cast iron plant, species: [Aspidistra elatior], genus: [Aspidistra], water: 10, soil: half, feed: 60, light: low, cold: -5}
   - {name: Croton, also: [Joseph's coat], species: [Codiaeum variegatum], water: 6, soil: top, feed: 30, light: sun}
   - {name: Nerve plant, also: [Mosaic plant], species: [Fittonia albivenis, Fittonia verschaffeltii], genus: [Fittonia], water: 4, soil: moist, feed: 30, light: medium}
   - {name: Polka dot plant, also: [Freckle face], species: [Hypoestes phyllostachya], water: 4, soil: moist, feed: 30, light: bright}
@@ -153,14 +165,14 @@ plants:
   - {name: Aloe vera, species: [Aloe vera, Aloe barbadensis], genus: [Aloe], water: 14, soil: dry, feed: 60, light: sun}
   - {name: Jade plant, also: [Money plant], species: [Crassula ovata, Crassula argentea], genus: [Crassula], water: 14, soil: dry, feed: 60, light: sun}
   - {name: Elephant bush, also: [Dwarf jade], species: [Portulacaria afra], water: 14, soil: dry, feed: 60, light: sun}
-  - {name: Echeveria, also: [Succulent, Mexican snowball], species: [Echeveria elegans], genus: [Echeveria, Graptopetalum, Pachyphytum, Sempervivum], water: 14, soil: dry, feed: 60, light: sun}
+  - {name: Echeveria, also: [Succulent, Mexican snowball], species: [Echeveria elegans], genus: [Echeveria, Graptopetalum, Pachyphytum], water: 14, soil: dry, feed: 60, light: sun}
   - {name: Zebra haworthia, also: [Zebra cactus], species: [Haworthiopsis attenuata, Haworthia attenuata], genus: [Haworthia, Haworthiopsis, Gasteria], water: 14, soil: dry, feed: 60, light: bright}
   - {name: Burro's tail, also: [Donkey tail], species: [Sedum morganianum], water: 14, soil: dry, feed: 60, light: sun}
   - {name: String of pearls, species: [Curio rowleyanus, Senecio rowleyanus], genus: [Curio], water: 14, soil: dry, feed: 60, light: bright}
   - {name: String of hearts, also: [Rosary vine], species: [Ceropegia woodii], genus: [Ceropegia], water: 10, soil: dry, feed: 45, light: bright}
   - {name: Panda plant, species: [Kalanchoe tomentosa], genus: [Kalanchoe], water: 14, soil: dry, feed: 60, light: sun}
   - {name: Flaming Katy, also: [Florist kalanchoe], species: [Kalanchoe blossfeldiana], water: 10, soil: half, feed: 30, light: bright}
-  - {name: Agave, also: [Century plant], species: [Agave americana], genus: [Agave], water: 14, soil: dry, feed: 60, light: sun}
+  - {name: Agave, also: [Century plant], species: [Agave americana], genus: [Agave], water: 14, soil: dry, feed: 60, light: sun, cold: 0}
   - {name: Crown of thorns, species: [Euphorbia milii], water: 10, soil: half, feed: 30, light: sun}
   - {name: African milk tree, species: [Euphorbia trigona], water: 14, soil: dry, feed: 60, light: sun}
   - {name: Desert cactus, also: [Cactus, golden barrel, bunny ears, prickly pear, moon cactus, pincushion cactus], species: [Kroenleinia grusonii, Echinocactus grusonii], genus: [Kroenleinia, Echinocactus, Opuntia, Mammillaria, Gymnocalycium, Cereus, Rebutia, Parodia, Echinopsis, Astrophytum, Ferocactus], water: 14, soil: dry, feed: 60, light: sun}
@@ -170,26 +182,96 @@ plants:
   # ── Flowers ───────────────────────────────────────────────────────────────
   - {name: Moth orchid, also: [Orchid, phalaenopsis], species: [Phalaenopsis amabilis], genus: [Phalaenopsis], water: 7, soil: orchid, feed: 30, light: bright}
   - {name: African violet, species: [Streptocarpus ionanthus, Saintpaulia ionantha], genus: [Saintpaulia], water: 6, soil: below, feed: 30, light: bright}
-  - {name: Cyclamen, species: [Cyclamen persicum], water: 5, soil: below, feed: 30, light: medium, winter: grows}
+  - {name: Cyclamen, species: [Cyclamen persicum], water: 5, soil: below, feed: 30, light: medium, winter: grows, cold: 5}
   - {name: Poinsettia, species: [Euphorbia pulcherrima], water: 6, soil: top, light: bright, winter: blooms}
   - {name: Amaryllis, species: [Hippeastrum hybridum], genus: [Hippeastrum], water: 7, soil: top, feed: 30, light: bright, winter: grows}
-  - {name: Gardenia, species: [Gardenia jasminoides], water: 4, soil: rain, feed: 30, light: bright}
-  - {name: Azalea, species: [Rhododendron simsii], water: 3, soil: rain, feed: 30, light: medium}
-  - {name: Jasmine, species: [Jasminum polyanthum], genus: [Jasminum], water: 4, soil: moist, feed: 30, light: sun}
+  - {name: Gardenia, species: [Gardenia jasminoides], water: 4, soil: rain, feed: 30, light: bright, cold: 5}
+  - {name: Azalea, species: [Rhododendron simsii], water: 3, soil: rain, feed: 30, light: medium, cold: 2}
+  - {name: Jasmine, species: [Jasminum polyanthum], genus: [Jasminum], water: 4, soil: moist, feed: 30, light: sun, cold: 2}
   - {name: Hibiscus, species: [Hibiscus rosa-sinensis], water: 3, soil: moist, feed: 14, light: sun}
 
   # ── Not in ordinary soil ──────────────────────────────────────────────────
   - {name: Air plant, also: [Tillandsia, sky plant], species: [Tillandsia ionantha], genus: [Tillandsia], water: 7, soil: air, light: bright}
   - {name: Bromeliad, also: [Scarlet star, guzmania], species: [Guzmania lingulata], genus: [Guzmania, Vriesea, Neoregelia, Aechmea], water: 7, soil: cup, light: bright}
-  - {name: Venus flytrap, species: [Dionaea muscipula], water: 3, soil: bog, light: sun}
+  - {name: Venus flytrap, species: [Dionaea muscipula], water: 3, soil: bog, light: sun, cold: -5}
   - {name: Tropical pitcher plant, also: [Monkey cups], species: [Nepenthes alata], genus: [Nepenthes], water: 4, soil: rain, light: bright}
 
   # ── Herbs ─────────────────────────────────────────────────────────────────
   - {name: Basil, species: [Ocimum basilicum], water: 2, soil: moist, feed: 30, light: sun}
-  - {name: Mint, also: [Spearmint, peppermint], species: [Mentha spicata], genus: [Mentha], water: 3, soil: moist, feed: 30, light: bright}
-  - {name: Parsley, species: [Petroselinum crispum], water: 3, soil: moist, feed: 30, light: sun}
-  - {name: Cilantro, also: [Coriander], species: [Coriandrum sativum], water: 3, soil: moist, light: sun}
-  - {name: Chives, species: [Allium schoenoprasum], water: 4, soil: moist, feed: 30, light: sun}
-  - {name: Rosemary, species: [Salvia rosmarinus, Rosmarinus officinalis], water: 7, soil: half, light: sun}
-  - {name: Thyme, species: [Thymus vulgaris], genus: [Thymus], water: 7, soil: half, light: sun}
-  - {name: Lavender, species: [Lavandula angustifolia], genus: [Lavandula], water: 7, soil: half, light: sun}
+  - {name: Mint, also: [Spearmint, peppermint], species: [Mentha spicata], genus: [Mentha], water: 3, soil: moist, feed: 30, light: bright, cold: -15}
+  - {name: Parsley, species: [Petroselinum crispum], water: 3, soil: moist, feed: 30, light: sun, cold: -5}
+  - {name: Cilantro, also: [Coriander], species: [Coriandrum sativum], water: 3, soil: moist, light: sun, cold: -2}
+  - {name: Chives, species: [Allium schoenoprasum], water: 4, soil: moist, feed: 30, light: sun, cold: -15}
+  - {name: Rosemary, species: [Salvia rosmarinus, Rosmarinus officinalis], water: 7, soil: half, light: sun, cold: -5}
+  - {name: Thyme, species: [Thymus vulgaris], genus: [Thymus], water: 7, soil: half, light: sun, cold: -10}
+  - {name: Lavender, species: [Lavandula angustifolia], genus: [Lavandula], water: 7, soil: half, light: sun, cold: -10}
+
+  # ── Outdoors: vegetables ───────────────────────────────────────────────────
+  - {name: Tomato, also: [Cherry tomato], species: [Solanum lycopersicum, Lycopersicon esculentum], water: 2, soil: thirsty, feed: 14, light: full, outdoors: true, cold: 7}
+  - {name: Pepper, also: [Bell pepper, chili, chilli, jalapeño], species: [Capsicum annuum], genus: [Capsicum], water: 2, soil: thirsty, feed: 14, light: full, outdoors: true, cold: 10}
+  - {name: Eggplant, also: [Aubergine], species: [Solanum melongena], water: 2, soil: thirsty, feed: 14, light: full, outdoors: true, cold: 10}
+  - {name: Cucumber, also: [Gherkin], species: [Cucumis sativus], water: 2, soil: thirsty, feed: 14, light: full, outdoors: true, cold: 10}
+  - {name: Zucchini, also: [Courgette, squash, pumpkin], species: [Cucurbita pepo], genus: [Cucurbita], water: 2, soil: thirsty, feed: 14, light: full, outdoors: true, cold: 7}
+  - {name: Green bean, also: [Runner bean, pole bean, bush bean], species: [Phaseolus vulgaris], genus: [Phaseolus], water: 2, soil: thirsty, feed: 30, light: full, outdoors: true, cold: 7}
+  - {name: Pea, also: [Snap pea, snow pea], species: [Pisum sativum, Lathyrus oleraceus], water: 2, soil: thirsty, light: full, outdoors: true, cold: -2}
+  - {name: Lettuce, also: [Salad greens], species: [Lactuca sativa], genus: [Lactuca], water: 2, soil: thirsty, feed: 30, light: part, outdoors: true, cold: 0}
+  - {name: Spinach, species: [Spinacia oleracea], water: 2, soil: thirsty, feed: 30, light: part, outdoors: true, cold: -5}
+  - {name: Kale, also: [Cabbage, broccoli, collard], species: [Brassica oleracea], genus: [Brassica], water: 2, soil: thirsty, feed: 30, light: full, outdoors: true, cold: -7}
+  - {name: Swiss chard, also: [Beet, beetroot], species: [Beta vulgaris], genus: [Beta], water: 2, soil: thirsty, feed: 30, light: full, outdoors: true, cold: -2}
+  - {name: Radish, species: [Raphanus sativus], water: 2, soil: thirsty, light: full, outdoors: true, cold: -2}
+  - {name: Carrot, species: [Daucus carota], water: 3, soil: pot, feed: 30, light: full, outdoors: true, cold: -2}
+  - {name: Potato, species: [Solanum tuberosum], water: 3, soil: pot, feed: 30, light: full, outdoors: true, cold: 2}
+
+  # ── Outdoors: fruit ────────────────────────────────────────────────────────
+  - {name: Strawberry, species: [Fragaria ananassa], genus: [Fragaria], water: 2, soil: thirsty, feed: 14, light: full, outdoors: true, cold: -5}
+  - {name: Blueberry, species: [Vaccinium corymbosum], genus: [Vaccinium], water: 2, soil: rain, feed: 30, light: full, outdoors: true, cold: -15}
+  - {name: Raspberry, also: [Blackberry], species: [Rubus idaeus], genus: [Rubus], water: 2, soil: thirsty, feed: 30, light: full, outdoors: true, cold: -15}
+  - {name: Fig tree, also: [Common fig], species: [Ficus carica], water: 3, soil: pot, feed: 30, light: full, outdoors: true, cold: -5}
+
+  # ── Outdoors: herbs ────────────────────────────────────────────────────────
+  - {name: Oregano, also: [Marjoram], species: [Origanum vulgare], genus: [Origanum], water: 4, soil: half, light: full, outdoors: true, cold: -10}
+  - {name: Sage, species: [Salvia officinalis], water: 4, soil: half, light: full, outdoors: true, cold: -10}
+  - {name: Dill, species: [Anethum graveolens], water: 2, soil: pot, light: full, outdoors: true, cold: -2}
+  - {name: Lemon balm, species: [Melissa officinalis], water: 3, soil: pot, feed: 30, light: part, outdoors: true, cold: -15}
+  - {name: Lemongrass, species: [Cymbopogon citratus], genus: [Cymbopogon], water: 2, soil: pot, feed: 30, light: full, outdoors: true, cold: 7}
+  - {name: Bay laurel, also: [Bay leaf, bay tree], species: [Laurus nobilis], water: 4, soil: pot, feed: 30, light: full, outdoors: true, cold: -5}
+
+  # ── Outdoors: summer flowers ───────────────────────────────────────────────
+  - {name: Geranium, also: [Pelargonium], species: [Pelargonium hortorum, Pelargonium zonale], genus: [Pelargonium], water: 3, soil: half, feed: 14, light: full, outdoors: true, cold: 4}
+  - {name: Petunia, species: [Petunia hybrida, Petunia atkinsiana], genus: [Petunia], water: 2, soil: pot, feed: 14, light: full, outdoors: true, cold: 2}
+  - {name: Million bells, also: [Calibrachoa, mini petunia], species: [Calibrachoa parviflora], genus: [Calibrachoa], water: 2, soil: pot, feed: 14, light: full, outdoors: true, cold: 2}
+  - {name: Marigold, species: [Tagetes patula, Tagetes erecta], genus: [Tagetes], water: 3, soil: pot, feed: 30, light: full, outdoors: true, cold: 2}
+  - {name: Wax begonia, also: [Bedding begonia], species: [Begonia semperflorens, Begonia cucullata], water: 3, soil: pot, feed: 14, light: part, outdoors: true, cold: 5}
+  - {name: Impatiens, also: [Busy Lizzie], species: [Impatiens walleriana], genus: [Impatiens], water: 2, soil: thirsty, feed: 14, light: shade, outdoors: true, cold: 5}
+  - {name: Fuchsia, species: [Fuchsia hybrida], genus: [Fuchsia], water: 2, soil: pot, feed: 14, light: part, outdoors: true, cold: 4}
+  - {name: Lobelia, species: [Lobelia erinus], genus: [Lobelia], water: 2, soil: thirsty, feed: 30, light: part, outdoors: true, cold: 0}
+  - {name: Sweet alyssum, species: [Lobularia maritima], water: 2, soil: pot, feed: 30, light: full, outdoors: true, cold: -2}
+  - {name: Verbena, species: [Verbena hybrida], genus: [Verbena, Glandularia], water: 3, soil: pot, feed: 14, light: full, outdoors: true, cold: 0}
+  - {name: Lantana, species: [Lantana camara], genus: [Lantana], water: 3, soil: pot, feed: 30, light: full, outdoors: true, cold: 4}
+  - {name: Dahlia, species: [Dahlia pinnata], genus: [Dahlia], water: 2, soil: pot, feed: 14, light: full, outdoors: true, cold: 2}
+  - {name: Zinnia, species: [Zinnia elegans], genus: [Zinnia], water: 3, soil: pot, feed: 30, light: full, outdoors: true, cold: 4}
+  - {name: Sunflower, species: [Helianthus annuus], genus: [Helianthus], water: 2, soil: pot, feed: 30, light: full, outdoors: true, cold: 0}
+  - {name: Pansy, also: [Viola], species: [Viola wittrockiana, Viola tricolor], genus: [Viola], water: 2, soil: pot, feed: 30, light: part, outdoors: true, cold: -5}
+  - {name: Nasturtium, species: [Tropaeolum majus], genus: [Tropaeolum], water: 3, soil: pot, light: full, outdoors: true, cold: 2}
+  - {name: Snapdragon, species: [Antirrhinum majus], water: 3, soil: pot, feed: 30, light: full, outdoors: true, cold: -2}
+  - {name: Chrysanthemum, also: [Garden mum], species: [Chrysanthemum morifolium], genus: [Chrysanthemum], water: 2, soil: pot, feed: 30, light: full, outdoors: true, cold: -2}
+  - {name: African daisy, also: [Cape daisy], species: [Osteospermum ecklonis], genus: [Osteospermum], water: 3, soil: pot, feed: 14, light: full, outdoors: true, cold: 0}
+  - {name: Sweet potato vine, species: [Ipomoea batatas], water: 2, soil: pot, feed: 30, light: full, outdoors: true, cold: 7}
+  - {name: Morning glory, species: [Ipomoea purpurea], genus: [Ipomoea], water: 2, soil: pot, feed: 30, light: full, outdoors: true, cold: 4}
+  - {name: Canna, also: [Canna lily], species: [Canna indica], genus: [Canna], water: 2, soil: thirsty, feed: 14, light: full, outdoors: true, cold: 2}
+  - {name: Mandevilla, also: [Dipladenia], species: [Mandevilla sanderi], genus: [Mandevilla], water: 4, soil: half, feed: 14, light: full, outdoors: true, cold: 7}
+  - {name: Bougainvillea, species: [Bougainvillea glabra, Bougainvillea spectabilis], genus: [Bougainvillea], water: 4, soil: half, feed: 14, light: full, outdoors: true, cold: 4}
+
+  # ── Outdoors: shrubs and perennials ────────────────────────────────────────
+  - {name: Hydrangea, also: [Hortensia], species: [Hydrangea macrophylla], genus: [Hydrangea], water: 2, soil: thirsty, feed: 30, light: part, outdoors: true, cold: -10}
+  - {name: Rose, also: [Miniature rose, patio rose], species: [Rosa chinensis], genus: [Rosa], water: 3, soil: pot, feed: 14, light: full, outdoors: true, cold: -10}
+  - {name: Boxwood, also: [Box], species: [Buxus sempervirens], genus: [Buxus], water: 3, soil: pot, feed: 45, light: part, outdoors: true, cold: -15}
+  - {name: Clematis, species: [Clematis viticella], genus: [Clematis], water: 3, soil: pot, feed: 30, light: full, outdoors: true, cold: -10}
+  - {name: Hosta, also: [Plantain lily], species: [Hosta plantaginea], genus: [Hosta], water: 2, soil: pot, feed: 30, light: shade, outdoors: true, cold: -15}
+  - {name: Coral bells, also: [Heuchera], species: [Heuchera sanguinea], genus: [Heuchera], water: 3, soil: pot, feed: 45, light: part, outdoors: true, cold: -15}
+  - {name: Camellia, species: [Camellia japonica], genus: [Camellia], water: 3, soil: rain, feed: 45, light: part, outdoors: true, cold: -5}
+  - {name: Rhododendron, also: [Garden azalea], species: [Rhododendron catawbiense], genus: [Rhododendron], water: 3, soil: rain, feed: 45, light: part, outdoors: true, cold: -10}
+  - {name: Oleander, species: [Nerium oleander], water: 3, soil: pot, feed: 14, light: full, outdoors: true, cold: -2}
+  - {name: Japanese maple, species: [Acer palmatum], water: 3, soil: pot, feed: 45, light: part, outdoors: true, cold: -10}
+  - {name: Stonecrop, also: [Sedum], species: [Hylotelephium telephium, Sedum telephium, Hylotelephium spectabile, Sedum spectabile], genus: [Hylotelephium, Sedum], water: 7, soil: half, light: full, outdoors: true, cold: -15}
+  - {name: Hens and chicks, also: [Houseleek], species: [Sempervivum tectorum], genus: [Sempervivum], water: 10, soil: dry, light: full, outdoors: true, cold: -15}

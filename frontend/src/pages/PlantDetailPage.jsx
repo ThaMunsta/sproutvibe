@@ -7,8 +7,10 @@ import { getEntries } from '../api/journal'
 import { formatDistanceToNow, format, parseISO } from 'date-fns'
 import PhotoCarousel from '../components/PhotoCarousel'
 import IntervalSuggestion from '../components/IntervalSuggestion'
+import OutdoorsSelect from '../components/OutdoorsSelect'
 import { parseUtc } from '../utils/dates'
 import { acceptSuggestion, automaticText, fromWinterChoice, intervalText, suggestionFrom, winterChoice } from '../utils/schedule'
+import { OUTDOORS } from '../utils/weather'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 const TASK_TYPES = ['water', 'fertilize', 'mist', 'repot']
@@ -40,7 +42,7 @@ export default function PlantDetailPage() {
     setPlant(p)
     setSchedules(s)
     setEntries(e)
-    setEditForm({ name: p.name, species: p.species || '', location: p.location || '', notes: p.notes || '' })
+    setEditForm({ name: p.name, species: p.species || '', location: p.location || '', outdoors: p.outdoors, notes: p.notes || '' })
   }
 
   useEffect(() => {
@@ -113,6 +115,8 @@ export default function PlantDetailPage() {
     const updated = await updatePlant(id, editForm)
     setPlant(updated)
     setEditing(false)
+    // Its due dates depend on what it is and where it lives
+    setSchedules(await getSchedules(id))
   }
 
   const handleDelete = async () => {
@@ -167,6 +171,7 @@ export default function PlantDetailPage() {
               className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100" placeholder="Species" />
             <input value={editForm.location} onChange={e => setEditForm({ ...editForm, location: e.target.value })}
               className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100" placeholder="Location" />
+            <OutdoorsSelect aria-label="Indoors or outdoors" value={editForm.outdoors} onChange={outdoors => setEditForm({ ...editForm, outdoors })} className="px-3 py-2" />
             <textarea value={editForm.notes} onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
               className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100" rows={3} placeholder="Notes" />
             <div className="flex gap-2">
@@ -181,6 +186,7 @@ export default function PlantDetailPage() {
                 <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{plant.name}</h1>
                 {plant.species && <p className="text-gray-500 dark:text-gray-400 text-sm italic">{plant.species}</p>}
                 {plant.location && <p className="text-gray-400 dark:text-gray-500 text-sm">📍 {plant.location}</p>}
+                {plant.outdoors && <p className="text-gray-500 dark:text-gray-400 text-sm">🌤️ {OUTDOORS[plant.outdoors]}</p>}
               </div>
               <div className="flex gap-2">
                 <button onClick={() => setEditing(true)} className="text-gray-400 hover:text-gray-600">✏️</button>
@@ -216,6 +222,11 @@ export default function PlantDetailPage() {
 
         {tab === 'care' && (
           <div className="space-y-3">
+            {plant.outdoors && schedules.some(s => s.task_type === 'water' && !s.follows_weather) && (
+              <p className="text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-3">
+                🌤️ <Link to="/settings" className="underline">Set your location in Settings</Link> and rain, heat and cold nights count for this plant too.
+              </p>
+            )}
             {schedules.map((s) => {
               const isDue = s.next_due_at && !s.paused_until && parseUtc(s.next_due_at) <= new Date()
               const isEditing = editingScheduleId === s.id
@@ -238,6 +249,9 @@ export default function PlantDetailPage() {
                           {s.snoozed_until ? (isDue ? 'Check again, due' : 'Snoozed, check again') : isDue ? 'Overdue' : 'Due'}{' '}
                           {formatDistanceToNow(parseUtc(s.next_due_at), { addSuffix: true })}
                         </p>
+                      )}
+                      {s.rained_on && (
+                        <p className="text-xs text-gray-500 dark:text-gray-400">🌧️ Rain on {format(parseISO(s.rained_on), 'EEEE d MMMM')} did the watering</p>
                       )}
                       {s.notes && <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">{s.notes}</p>}
                     </div>

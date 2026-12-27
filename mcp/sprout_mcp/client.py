@@ -113,6 +113,7 @@ class SproutClient:
         species: str | None = None,
         location: str | None = None,
         notes: str | None = None,
+        outdoors: str | None = None,
     ) -> dict:
         body: dict[str, Any] = {"name": name}
         if species is not None:
@@ -121,6 +122,8 @@ class SproutClient:
             body["location"] = location
         if notes is not None:
             body["notes"] = notes
+        if outdoors is not None:
+            body["outdoors"] = outdoors
         return await self._request("POST", "/plants/", json=body)
 
     async def update_plant(
@@ -130,6 +133,7 @@ class SproutClient:
         species: str | None = None,
         location: str | None = None,
         notes: str | None = None,
+        outdoors: str | None = None,
     ) -> dict:
         body: dict[str, Any] = {}
         if name is not None:
@@ -140,6 +144,8 @@ class SproutClient:
             body["location"] = location
         if notes is not None:
             body["notes"] = notes
+        if outdoors is not None:
+            body["outdoors"] = None if outdoors == "no" else outdoors
         return await self._request("PATCH", f"/plants/{plant_id}", json=body)
 
     async def delete_plant(self, plant_id: int) -> None:

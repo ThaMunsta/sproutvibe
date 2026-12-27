@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -7,6 +8,16 @@ from sqlalchemy.pool import StaticPool
 from core.database import Base, get_db
 from core.security import create_access_token, hash_password
 from main import app
+
+
+@pytest.fixture(autouse=True)
+def no_weather(monkeypatch):
+    """No test may ask the real weather service."""
+
+    def offline(url, **params):
+        raise httpx.ConnectError("offline")
+
+    monkeypatch.setattr("core.weather._get", offline)
 
 
 @pytest.fixture()

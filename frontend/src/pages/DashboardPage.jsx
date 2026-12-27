@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getDueTasks, markDone, getScheduleSummary, snoozeSchedule, updateSchedule } from '../api/watering'
 import { getPlants, getHealthSummary } from '../api/plants'
+import { getWeather } from '../api/weather'
 import { getVapidPublicKey, subscribeUser } from '../api/notifications'
 import { useAuth } from '../hooks/useAuth'
 import { formatDistanceToNow } from 'date-fns'
 import { resolveMediaUrl } from '../api/client'
 import IntervalSuggestion from '../components/IntervalSuggestion'
+import WeatherNotes from '../components/WeatherNotes'
 import { parseUtc } from '../utils/dates'
 import { acceptSuggestion, suggestionFrom } from '../utils/schedule'
 
@@ -65,6 +67,7 @@ export default function DashboardPage() {
   const [plants, setPlants] = useState([])
   const [summaryMap, setSummaryMap] = useState({})
   const [healthMap, setHealthMap] = useState({})
+  const [weather, setWeather] = useState(null)
   const [loading, setLoading] = useState(true)
   const [notifBanner, setNotifBanner] = useState(false)
   const [notifSubscribing, setNotifSubscribing] = useState(false)
@@ -72,16 +75,18 @@ export default function DashboardPage() {
   const [suggestion, setSuggestion] = useState(null)  // { task, from, to, inWinter }
 
   const load = async () => {
-    const [tasks, plantList, summary, health] = await Promise.all([
+    const [tasks, plantList, summary, health, today] = await Promise.all([
       getDueTasks(),
       getPlants(),
       getScheduleSummary().catch(() => []),
       getHealthSummary().catch(() => []),
+      getWeather().catch(() => null),
     ])
     setDueTasks(tasks)
     setPlants(plantList)
     setSummaryMap(buildSummaryMap(summary))
     setHealthMap(Object.fromEntries(health.map(h => [h.plant_id, h.health])))
+    setWeather(today)
     setLoading(false)
   }
 
@@ -174,6 +179,8 @@ export default function DashboardPage() {
         </h2>
         <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Here's what needs attention today</p>
       </div>
+
+      <WeatherNotes weather={weather} />
 
       {loading ? (
         <p className="text-gray-400 text-center py-12">Loading…</p>
