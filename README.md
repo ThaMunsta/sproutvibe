@@ -282,6 +282,23 @@ and is easy to add to.
 
 ---
 
+## Cat and dog safety
+
+The page of a plant, and adding one, say whether it is toxic to cats or dogs. It
+goes by the scientific name, so fill in the species. Most plants of the built-in
+guide are covered, and well-known dangerous ones such as lilies.
+
+"Not toxic" is only said of plants that the source calls non-toxic. If it doesn't
+say, the app tells you that it doesn't know. If your pet ate something that worries
+you, call your vet rather than going by an app.
+
+It comes from the [North Carolina Extension Gardener Plant Toolbox](https://plants.ces.ncsu.edu/)
+of NC State Extension, with a few additions from
+[Siroka, "Toxicity of House Plants to Pet Animals"](https://doi.org/10.3390/toxins15050346)
+(CC BY 4.0). Every plant links to its source.
+
+---
+
 ## License
 
 [MIT](LICENSE) — do whatever you like with it.

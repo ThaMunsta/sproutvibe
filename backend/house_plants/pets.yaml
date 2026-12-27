@@ -1,0 +1,246 @@
+# Which plants are a problem for cats and dogs.
+#
+# From the plant pages of NC State Extension (North Carolina State University),
+# read in December 2026: https://plants.ces.ncsu.edu/. A few are from an open
+# access review instead: Siroka, "Toxicity of House Plants to Pet Animals",
+# Toxins 2023, https://doi.org/10.3390/toxins15050346 (CC BY 4.0).
+#
+#   name        a species, or a genus for all of its species not listed here
+#   cats, dogs  deadly, toxic or safe. Left out if the source doesn't say
+#   page        the source's page, or "review"
+#
+# When in doubt it is left out, and the app says that we don't know:
+# - safe is only said of what a source calls safe, not of its relatives
+# - toxic wins from safe: sweet potato vine goes by its genus, the morning glories
+# - Japanese aralia is not here, as the two sources don't agree on it
+# - nor is star-of-Bethlehem, listed as safe although it has cardiac glycosides
+#
+# Deadly is for plants the source says can kill, or that have cardiac glycosides
+# or grayanotoxins, which the review describes. For lilies that is for cats.
+
+# Can kill
+Aconitum: {cats: deadly, dogs: deadly, page: aconitum}
+Adenium: {cats: deadly, dogs: deadly, page: adenium}
+Colchicum: {cats: deadly, dogs: deadly, page: colchicum-autumnale}
+Convallaria: {cats: deadly, dogs: deadly, page: convallaria-majalis}
+Cycas: {cats: deadly, dogs: deadly, page: cycas}
+Cycas revoluta: {cats: deadly, dogs: deadly, page: cycas-revoluta}
+Dieffenbachia: {cats: deadly, dogs: deadly, page: dieffenbachia-seguine}
+Dieffenbachia seguine: {cats: deadly, dogs: deadly, page: dieffenbachia-seguine}
+Digitalis: {cats: deadly, dogs: deadly, page: digitalis-purpurea}
+Gloriosa: {cats: deadly, dogs: deadly, page: gloriosa-superba}
+Hemerocallis: {cats: deadly, dogs: safe, page: hemerocallis}
+Kalanchoe blossfeldiana: {cats: deadly, dogs: deadly, page: kalanchoe-blossfeldiana}
+Kalmia: {cats: deadly, dogs: deadly, page: kalmia-latifolia}
+Lilium: {cats: deadly, dogs: safe, page: lilium}
+Nerium oleander: {cats: deadly, dogs: deadly, page: nerium-oleander}
+Pieris: {cats: deadly, dogs: deadly, page: pieris-japonica}
+Rhododendron: {cats: deadly, dogs: deadly, page: rhododendron}
+Rhododendron catawbiense: {cats: deadly, dogs: deadly, page: rhododendron-catawbiense}
+Ricinus: {cats: deadly, dogs: deadly, page: ricinus-communis}
+Taxus: {cats: deadly, dogs: deadly, page: taxus}
+
+# Toxic
+Achillea millefolium: {cats: toxic, dogs: toxic, page: achillea-millefolium}
+Actaea: {cats: toxic, dogs: toxic, page: actaea}
+Aglaonema: {cats: toxic, dogs: toxic, page: review}
+Allium: {cats: toxic, dogs: toxic, page: allium-cepa}
+Allium sativum: {cats: toxic, dogs: toxic, page: allium-sativum}
+Allium schoenoprasum: {cats: toxic, dogs: toxic, page: allium-schoenoprasum}
+Alocasia: {cats: toxic, dogs: toxic, page: alocasia}
+Alocasia amazonica: {cats: toxic, dogs: toxic, page: alocasia-x-amazonica}
+Aloe: {cats: toxic, dogs: toxic, page: aloe}
+Aloe vera: {cats: toxic, dogs: toxic, page: aloe-vera}
+Anthurium: {cats: toxic, dogs: toxic, page: anthurium}
+Anthurium andraeanum: {cats: toxic, dogs: toxic, page: anthurium-andraeanum}
+Artemisia: {cats: toxic, dogs: toxic, page: artemisia}
+Asparagus: {cats: toxic, dogs: toxic, page: asparagus-setaceus}
+Asparagus setaceus: {cats: toxic, dogs: toxic, page: asparagus-setaceus}
+Begonia: {cats: toxic, dogs: toxic, page: begonia}
+Brugmansia: {cats: toxic, dogs: toxic, page: brugmansia-x-candida}
+Buxus: {cats: toxic, dogs: toxic, page: buxus}
+Buxus sempervirens: {cats: toxic, dogs: toxic, page: buxus-sempervirens}
+Caladium: {cats: toxic, dogs: toxic, page: caladium}
+Caladium bicolor: {cats: toxic, dogs: toxic, page: caladium-bicolor}
+Calla palustris: {cats: toxic, dogs: toxic, page: calla-palustris}
+Catharanthus roseus: {cats: toxic, dogs: toxic, page: catharanthus-roseus}
+Cestrum: {cats: toxic, dogs: toxic, page: cestrum}
+Chrysanthemum: {cats: toxic, dogs: toxic, page: chrysanthemum}
+Chrysanthemum morifolium: {cats: toxic, dogs: toxic, page: chrysanthemum-morifolium}
+Citrus limon: {cats: toxic, dogs: toxic, page: citrus-x-limon}
+Clematis: {cats: toxic, dogs: toxic, page: clematis}
+Clematis viticella: {cats: toxic, dogs: toxic, page: clematis-viticella}
+Clivia: {cats: toxic, dogs: toxic, page: clivia}
+Codiaeum variegatum: {cats: toxic, dogs: toxic, page: review}
+Coleus scutellarioides: {cats: toxic, dogs: toxic, page: review}
+Colocasia: {cats: toxic, dogs: toxic, page: colocasia}
+Cordyline: {cats: toxic, dogs: toxic, page: cordyline}
+Cordyline fruticosa: {cats: toxic, dogs: toxic, page: cordyline-fruticosa}
+Crassula ovata: {cats: toxic, dogs: toxic, page: crassula-ovata}
+Curio: {cats: toxic, dogs: toxic, page: curio-rowleyanus}
+Curio rowleyanus: {cats: toxic, dogs: toxic, page: curio-rowleyanus}
+Cyclamen: {cats: toxic, dogs: toxic, page: cyclamen}
+Cyclamen persicum: {cats: toxic, dogs: toxic, page: cyclamen-persicum}
+Cymbopogon citratus: {cats: toxic, dogs: toxic, page: cymbopogon-citratus}
+Dahlia: {cats: toxic, dogs: toxic, page: dahlia}
+Datura: {cats: toxic, dogs: toxic, page: datura-stramonium}
+Delphinium: {cats: toxic, dogs: toxic, page: delphinium}
+Dianthus: {cats: toxic, dogs: toxic, page: dianthus}
+Dracaena: {cats: toxic, dogs: toxic, page: dracaena}
+Dracaena angolensis: {cats: toxic, dogs: toxic, page: dracaena-angolensis}
+Dracaena fragrans: {cats: toxic, dogs: toxic, page: dracaena-fragrans}
+Dracaena marginata: {cats: toxic, dogs: toxic, page: dracaena-marginata}
+Dracaena masoniana: {cats: toxic, dogs: toxic, page: dracaena-masoniana}
+Dracaena sanderiana: {cats: toxic, dogs: toxic, page: dracaena-sanderiana}
+Dracaena trifasciata: {cats: toxic, dogs: toxic, page: dracaena-trifasciata}
+Epipremnum: {cats: toxic, dogs: toxic, page: epipremnum-aureum}
+Epipremnum aureum: {cats: toxic, dogs: toxic, page: epipremnum-aureum}
+Euphorbia: {cats: toxic, dogs: toxic, page: euphorbia}
+Euphorbia milii: {cats: toxic, dogs: toxic, page: euphorbia-milii}
+Euphorbia pulcherrima: {cats: toxic, dogs: toxic, page: euphorbia-pulcherrima}
+Euphorbia trigona: {cats: toxic, dogs: toxic, page: euphorbia-trigona}
+Ficus: {cats: toxic, dogs: toxic, page: ficus}
+Ficus benghalensis: {cats: toxic, dogs: toxic, page: ficus-benghalensis}
+Ficus benjamina: {cats: toxic, dogs: toxic, page: ficus-benjamina}
+Ficus carica: {cats: toxic, dogs: toxic, page: ficus-carica}
+Ficus elastica: {cats: toxic, dogs: toxic, page: ficus-elastica}
+Ficus lyrata: {cats: toxic, dogs: toxic, page: ficus-lyrata}
+Ficus pumila: {cats: toxic, dogs: toxic, page: ficus-pumila}
+Gardenia jasminoides: {cats: toxic, dogs: toxic, page: gardenia-jasminoides}
+Gladiolus: {cats: toxic, dogs: toxic, page: gladiolus}
+Hedera: {cats: toxic, dogs: toxic, page: hedera-helix}
+Hedera helix: {cats: toxic, dogs: toxic, page: hedera-helix}
+Helleborus: {cats: toxic, dogs: toxic, page: helleborus-orientalis}
+Heptapleurum: {cats: toxic, dogs: toxic, page: heptapleurum-arboricola}
+Heptapleurum arboricola: {cats: toxic, dogs: toxic, page: heptapleurum-arboricola}
+Hippeastrum: {cats: toxic, dogs: toxic, page: hippeastrum}
+Hosta: {cats: toxic, dogs: toxic, page: hosta}
+Hosta plantaginea: {cats: toxic, dogs: toxic, page: hosta-plantaginea}
+Hyacinthus: {cats: toxic, dogs: toxic, page: hyacinthus-orientalis}
+Hydrangea macrophylla: {cats: toxic, dogs: toxic, page: hydrangea-macrophylla}
+Ipomoea: {cats: toxic, dogs: toxic, page: ipomoea}
+Ipomoea purpurea: {cats: toxic, dogs: toxic, page: ipomoea-purpurea}
+Iris: {cats: toxic, dogs: toxic, page: iris}
+Jacobaea maritima: {cats: toxic, dogs: toxic, page: jacobaea-maritima}
+Kalanchoe: {cats: toxic, dogs: toxic, page: kalanchoe}
+Kalanchoe tomentosa: {cats: toxic, dogs: toxic, page: kalanchoe-tomentosa}
+Lantana: {cats: toxic, dogs: toxic, page: lantana-camara}
+Lantana camara: {cats: toxic, dogs: toxic, page: lantana-camara}
+Laurus nobilis: {cats: toxic, dogs: toxic, page: laurus-nobilis}
+Lavandula angustifolia: {cats: toxic, dogs: toxic, page: lavandula-angustifolia}
+Ledebouria socialis: {cats: toxic, dogs: toxic, page: ledebouria-socialis}
+Leucanthemum: {cats: toxic, dogs: toxic, page: leucanthemum-x-superbum}
+Mentha spicata: {cats: toxic, dogs: toxic, page: mentha-spicata}
+Monstera: {cats: toxic, dogs: toxic, page: monstera-deliciosa}
+Monstera adansonii: {cats: toxic, dogs: toxic, page: monstera-adansonii}
+Monstera deliciosa: {cats: toxic, dogs: toxic, page: monstera-deliciosa}
+Nandina domestica: {cats: toxic, dogs: toxic, page: nandina-domestica}
+Narcissus: {cats: toxic, dogs: toxic, page: narcissus}
+Oxalis: {cats: toxic, dogs: toxic, page: oxalis}
+Oxalis triangularis: {cats: toxic, dogs: toxic, page: oxalis-triangularis}
+Pachira aquatica: {cats: toxic, page: pachira-aquatica}
+Pelargonium: {cats: toxic, dogs: toxic, page: pelargonium}
+Pelargonium hortorum: {cats: toxic, dogs: toxic, page: pelargonium-hortorum}
+Petroselinum crispum: {cats: toxic, dogs: toxic, page: petroselinum-crispum}
+Philodendron: {cats: toxic, dogs: toxic, page: philodendron}
+Philodendron hederaceum: {cats: toxic, dogs: toxic, page: philodendron-hederaceum}
+Polyscias: {cats: toxic, dogs: toxic, page: polyscias}
+Polyscias fruticosa: {cats: toxic, dogs: toxic, page: polyscias-fruticosa}
+Primula vulgaris: {cats: toxic, dogs: toxic, page: primula-vulgaris}
+Rhaphidophora: {cats: toxic, dogs: toxic, page: rhaphidophora-tetrasperma}
+Sansevieria: {cats: toxic, dogs: toxic, page: sansevieria}
+Schefflera: {cats: toxic, dogs: toxic, page: heptapleurum-arboricola}
+Scindapsus: {cats: toxic, dogs: toxic, page: scindapsus-pictus}
+Scindapsus pictus: {cats: toxic, dogs: toxic, page: scindapsus-pictus}
+Senecio: {cats: toxic, dogs: toxic, page: senecio}
+Solanum lycopersicum: {cats: toxic, dogs: toxic, page: solanum-lycopersicum}
+Solanum melongena: {cats: toxic, dogs: toxic, page: solanum-melongena}
+Solanum pseudocapsicum: {cats: toxic, dogs: toxic, page: solanum-pseudocapsicum}
+Solanum tuberosum: {cats: toxic, dogs: toxic, page: solanum-tuberosum}
+Spathiphyllum: {cats: toxic, dogs: toxic, page: spathiphyllum}
+Strelitzia: {cats: toxic, dogs: toxic, page: strelitzia-reginae}
+Strelitzia reginae: {cats: toxic, dogs: toxic, page: strelitzia-reginae}
+Syngonium: {cats: toxic, dogs: toxic, page: syngonium-podophyllum}
+Syngonium podophyllum: {cats: toxic, dogs: toxic, page: syngonium-podophyllum}
+Thaumatophyllum: {cats: toxic, dogs: toxic, page: thaumatophyllum}
+Thaumatophyllum bipinnatifidum: {cats: toxic, dogs: toxic, page: thaumatophyllum-bipinnatifidum}
+Tradescantia: {cats: toxic, dogs: toxic, page: tradescantia}
+Tradescantia zebrina: {cats: toxic, dogs: toxic, page: tradescantia-zebrina}
+Tropaeolum majus: {cats: toxic, dogs: toxic, page: tropaeolum-majus}
+Tulipa: {cats: toxic, dogs: toxic, page: tulipa}
+Wisteria: {cats: toxic, dogs: toxic, page: wisteria}
+Yucca: {cats: toxic, dogs: toxic, page: yucca-gigantea}
+Yucca gigantea: {cats: toxic, dogs: toxic, page: yucca-gigantea}
+Zamioculcas zamiifolia: {cats: toxic, dogs: toxic, page: zamioculcas-zamiifolia}
+Zantedeschia: {cats: toxic, dogs: toxic, page: zantedeschia}
+
+# Not toxic
+Anethum graveolens: {cats: safe, dogs: safe, page: anethum-graveolens}
+Antirrhinum majus: {cats: safe, dogs: safe, page: antirrhinum-majus}
+Aphelandra squarrosa: {cats: safe, dogs: safe, page: aphelandra-squarrosa}
+Araucaria heterophylla: {cats: safe, dogs: safe, page: araucaria-heterophylla}
+Aspidistra elatior: {cats: safe, dogs: safe, page: aspidistra-elatior}
+Beaucarnea recurvata: {cats: safe, dogs: safe, page: beaucarnea-recurvata}
+Calendula officinalis: {cats: safe, dogs: safe, page: calendula-officinalis}
+Camellia japonica: {cats: safe, dogs: safe, page: camellia-japonica}
+Canna indica: {cats: safe, dogs: safe, page: canna-indica}
+Cattleya: {cats: safe, dogs: safe, page: cattleya}
+Celosia argentea: {cats: safe, dogs: safe, page: celosia-argentea}
+Centaurea cyanus: {cats: safe, dogs: safe, page: centaurea-cyanus}
+Chamaedorea elegans: {cats: safe, dogs: safe, page: chamaedorea-elegans}
+Chlorophytum comosum: {cats: safe, dogs: safe, page: chlorophytum-comosum}
+Coriandrum sativum: {cats: safe, dogs: safe, page: coriandrum-sativum}
+Cucumis sativus: {cats: safe, dogs: safe, page: cucumis-sativus}
+Cucurbita pepo: {cats: safe, dogs: safe, page: cucurbita-pepo}
+Dionaea muscipula: {cats: safe, dogs: safe, page: dionaea-muscipula}
+Dypsis lutescens: {cats: safe, dogs: safe, page: dypsis-lutescens}
+Echeveria: {cats: safe, dogs: safe, page: echeveria}
+Echeveria elegans: {cats: safe, dogs: safe, page: echeveria-elegans}
+Fittonia albivenis: {cats: safe, dogs: safe, page: fittonia-albivenis}
+Fragaria ananassa: {cats: safe, dogs: safe, page: fragaria-x-ananassa}
+Fuchsia hybrida: {cats: safe, dogs: safe, page: fuchsia-x-hybrida}
+Gerbera jamesonii: {cats: safe, dogs: safe, page: gerbera-jamesonii}
+Goeppertia insignis: {cats: safe, dogs: safe, page: goeppertia-insignis}
+Goeppertia makoyana: {cats: safe, dogs: safe, page: goeppertia-makoyana}
+Guzmania lingulata: {cats: safe, dogs: safe, page: guzmania-lingulata}
+Gynura aurantiaca: {cats: safe, dogs: safe, page: gynura-aurantiaca}
+Haworthiopsis attenuata: {cats: safe, dogs: safe, page: haworthiopsis-attenuata}
+Heuchera sanguinea: {cats: safe, dogs: safe, page: heuchera-sanguinea}
+Howea forsteriana: {cats: safe, dogs: safe, page: howea-forsteriana}
+Hoya carnosa: {cats: safe, dogs: safe, page: hoya-carnosa}
+Hypoestes phyllostachya: {cats: safe, dogs: safe, page: hypoestes-phyllostachya}
+Impatiens walleriana: {cats: safe, dogs: safe, page: impatiens-walleriana}
+Lithops: {cats: safe, dogs: safe, page: lithops}
+Lobularia maritima: {cats: safe, dogs: safe, page: lobularia-maritima}
+Melissa officinalis: {cats: safe, dogs: safe, page: melissa-officinalis}
+Musa acuminata: {cats: safe, dogs: safe, page: musa-acuminata}
+Nematanthus gregarius: {cats: safe, dogs: safe, page: nematanthus-gregarius}
+Nepenthes: {cats: safe, dogs: safe, page: nepenthes}
+Nephrolepis exaltata: {cats: safe, dogs: safe, page: nephrolepis-exaltata}
+Ocimum basilicum: {cats: safe, dogs: safe, page: ocimum-basilicum}
+Pellaea rotundifolia: {cats: safe, dogs: safe, page: pellaea-rotundifolia}
+Peperomia argyreia: {cats: safe, dogs: safe, page: peperomia-argyreia}
+Peperomia caperata: {cats: safe, dogs: safe, page: peperomia-caperata}
+Peperomia obtusifolia: {cats: safe, dogs: safe, page: peperomia-obtusifolia}
+Petunia hybrida: {cats: safe, dogs: safe, page: petunia-x-hybrida}
+Phalaenopsis: {cats: safe, dogs: safe, page: phalaenopsis}
+Pilea cadierei: {cats: safe, dogs: safe, page: pilea-cadierei}
+Platycerium: {cats: safe, dogs: safe, page: platycerium}
+Platycerium bifurcatum: {cats: safe, dogs: safe, page: platycerium-bifurcatum}
+Plectranthus verticillatus: {cats: safe, dogs: safe, page: plectranthus-australis}
+Ravenea rivularis: {cats: safe, dogs: safe, page: ravenea-rivularis}
+Rhapis excelsa: {cats: safe, dogs: safe, page: rhapis-excelsa}
+Rhipsalis baccifera: {cats: safe, dogs: safe, page: rhipsalis-baccifera}
+Salvia officinalis: {cats: safe, dogs: safe, page: salvia-officinalis}
+Salvia rosmarinus: {cats: safe, dogs: safe, page: salvia-rosmarinus}
+Schlumbergera: {cats: safe, dogs: safe, page: schlumbergera}
+Schlumbergera buckleyi: {cats: safe, dogs: safe, page: schlumbergera-x-buckleyi}
+Sedum morganianum: {cats: safe, dogs: safe, page: sedum-morganianum}
+Sinningia speciosa: {cats: safe, dogs: safe, page: sinningia-speciosa}
+Soleirolia soleirolii: {cats: safe, dogs: safe, page: soleirolia-soleirolii}
+Stephanotis floribunda: {cats: safe, dogs: safe, page: stephanotis-floribunda}
+Streptocarpus: {cats: safe, dogs: safe, page: streptocarpus}
+Streptocarpus ionanthus: {cats: safe, dogs: safe, page: streptocarpus-ionanthus}
+Thymus vulgaris: {cats: safe, dogs: safe, page: thymus-vulgaris}
+Zinnia: {cats: safe, dogs: safe, page: zinnia}
+Zinnia elegans: {cats: safe, dogs: safe, page: zinnia-elegans}

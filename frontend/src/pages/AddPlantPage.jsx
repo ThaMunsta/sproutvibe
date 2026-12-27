@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { createPlant, searchSpecies, getSpecies, getWikiDescription, getAiCare } from '../api/plants'
 import { createSchedule } from '../api/watering'
 import { resolveMediaUrl } from '../api/client'
+import PetSafety from '../components/PetSafety'
 
 function useDebounce(value, delay) {
   const [debounced, setDebounced] = useState(value)
@@ -231,6 +232,8 @@ export default function AddPlantPage() {
             {selected.light && (
               <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">☀️ {selected.light}</p>
             )}
+
+            <PetSafety pets={selected.pets} className="mb-3" />
 
             {schedules.length > 0 && (
               <div>

@@ -37,6 +37,13 @@ def _fmt_plant(p: dict) -> str:
         parts.append(f"Species: {p['species']}")
     if p.get("location"):
         parts.append(f"Location: {p['location']}")
+    if pets := p.get("pets"):
+        known = [
+            f"{verdict} for {pet}"
+            for pet in ("cats", "dogs")
+            if (verdict := pets.get(pet))
+        ]
+        parts.append(f"Pets: {', '.join(known)}")
     if p.get("notes"):
         parts.append(f"Notes: {p['notes']}")
     return " | ".join(parts)

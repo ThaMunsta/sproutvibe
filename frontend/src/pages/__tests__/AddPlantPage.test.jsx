@@ -76,6 +76,12 @@ describe('AddPlantPage care suggestions', () => {
     await waitFor(() => expect(createSchedule).toHaveBeenCalledTimes(2))
   })
 
+  it('says if it is toxic to pets before you add it', async () => {
+    await pick({ ...ours, pets: { cats: 'deadly', dogs: null, source: 'NC State Extension', source_url: 'https://plants.example/lilium/' } })
+    expect(await screen.findByText('🐾 Very toxic to cats, not known for dogs')).toBeInTheDocument()
+    expect(screen.getByText(/call a vet right away/)).toBeInTheDocument()
+  })
+
   it('has that advice even when the plant database fails', async () => {
     searchSpecies.mockResolvedValue([ours])
     getSpecies.mockRejectedValue(new Error('offline'))

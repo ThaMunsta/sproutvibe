@@ -5,6 +5,7 @@ import { getSchedules, createSchedule, updateSchedule, markDone, deleteSchedule,
 import { resolveMediaUrl } from '../api/client'
 import { getEntries } from '../api/journal'
 import { formatDistanceToNow, format } from 'date-fns'
+import PetSafety from '../components/PetSafety'
 import PhotoCarousel from '../components/PhotoCarousel'
 import IntervalSuggestion from '../components/IntervalSuggestion'
 import { parseUtc } from '../utils/dates'
@@ -185,6 +186,7 @@ export default function PlantDetailPage() {
                 <button onClick={handleDelete} className="text-gray-400 hover:text-red-500">🗑️</button>
               </div>
             </div>
+            {plant.species && <PetSafety pets={plant.pets} className="mt-2" />}
             {plant.notes && <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{plant.notes}</p>}
           </div>
         )}

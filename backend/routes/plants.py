@@ -22,6 +22,7 @@ from ai import (
 from core.config import USER_AGENT
 from core.database import get_db
 from core.security import get_current_user
+from house_plants.pets import PetSafety, pet_safety
 from models.plant import Plant
 from models.user import User
 
@@ -69,6 +70,7 @@ class SpeciesResult(BaseModel):
     # From our own list of common house plants
     light: str | None = None
     care: list[CareTask] = []
+    pets: PetSafety | None = None  # None if we don't know
 
 
 def _from_guide(plant: house_plants.HousePlant) -> SpeciesResult:
@@ -89,9 +91,10 @@ def _from_guide(plant: house_plants.HousePlant) -> SpeciesResult:
 
 
 def _with_advice(species: SpeciesResult) -> SpeciesResult:
-    """Add our own advice, whichever database the species came from."""
+    """Add what we know ourselves, whichever database the species came from."""
     if known := house_plants.advice_for(species.scientific_name):
         species.light, species.care = known.light, known.care
+    species.pets = pet_safety(species.scientific_name)
     return species
 
 
@@ -458,6 +461,7 @@ class PlantOut(BaseModel):
     species: str | None
     photo_url: str | None
     location: str | None
+    pets: PetSafety | None  # None if we don't know
     notes: str | None
     acquired_on: datetime | None
     created_at: datetime

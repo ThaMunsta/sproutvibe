@@ -4,6 +4,7 @@ from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
 from core.database import Base
+from house_plants.pets import PetSafety, pet_safety
 
 
 class Plant(Base):
@@ -26,3 +27,7 @@ class Plant(Base):
     care_schedules = relationship(
         "CareSchedule", back_populates="plant", cascade="all, delete-orphan"
     )
+
+    @property
+    def pets(self) -> PetSafety | None:
+        return pet_safety(self.species)
