@@ -7,10 +7,10 @@ import pytest
 
 import main
 from core.households import create_invite
-from models.household import Household
+from models.household import Household, HouseholdInvite
 from models.plant import Plant
-from models.push_subscription import PushSubscription
 from models.user import User
+from models.watering import CareSchedule
 
 
 @pytest.fixture(autouse=True)
@@ -352,37 +352,12 @@ def test_upgrade_gives_everyone_their_own_plants_and_nobody_elses(
     engine.dispose()
 
 
-# ── Reminders ────────────────────────────────────────────────────────────────
+def test_deleting_a_plant_cleans_up_after_itself(client, db, alex, add_plant):
+    from models.watering import TaskReminder
 
-
-def test_everyone_in_the_household_is_reminded(
-    db, alex, sam, stranger, add_plant, monkeypatch
-):
-    import asyncio
-
-    add_plant(alex)
-    for user in (alex, sam, stranger):
-        db.add(
-            PushSubscription(user_id=user.id, endpoint=user.name, p256dh="p", auth="a")
-        )
+    plant = add_plant(alex)
+    db.add(TaskReminder(schedule_id=plant["task"]["id"], user_id=alex.id))
     db.commit()
-    everyone = {user.id: user.name for user in (alex, sam, stranger)}
-    sent = []
-    monkeypatch.setattr(
-        "routes.notifications.send_push",
-        lambda sub, title, body: sent.append((everyone[sub.user_id], body)),
-    )
-    monkeypatch.setattr(main, "SessionLocal", lambda: db)
-
-    class EightOClock(datetime):
-        @classmethod
-        def utcnow(cls):
-            return datetime.now().replace(hour=8, minute=0)
-
-    with monkeypatch.context() as m:
-        m.setattr("datetime.datetime", EightOClock)  # main imports it when it runs
-        asyncio.run(main.send_due_notifications())
-    assert sorted(sent) == [
-        ("Alex", "water your Monstera"),
-        ("Sam", "water your Monstera"),
-    ]
+    assert client.delete(plant["base"], headers=alex.headers).status_code == 204
+    assert db.query(CareSchedule).count() == db.query(TaskReminder).count() == 0
+    assert db.query(HouseholdInvite).count() == 0

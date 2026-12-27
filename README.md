@@ -286,8 +286,11 @@ API keys and reminder time stay personal.
   and gives no access to existing ones.
 - Leaving a household, or being removed, leaves the plants behind.
 
-When a plant is due, everyone in the household is reminded at their own time. A
-plant's page shows who did a task last.
+When a plant is due, everyone in the household is reminded at their own time. If
+someone takes care of it, the others who were already reminded see "Sam took
+care of Monstera" instead. On Android and desktop, reminders have **Done** and
+**Still wet** buttons. iPhones don't support those, so tap the reminder to open
+the plant.
 
 ---
 

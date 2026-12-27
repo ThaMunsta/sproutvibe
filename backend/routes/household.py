@@ -9,6 +9,7 @@ from core.households import create_invite, find_invite
 from core.security import get_current_user
 from models.household import Household, HouseholdInvite
 from models.user import User
+from models.watering import TaskReminder
 
 router = APIRouter(prefix="/household", tags=["household"])
 
@@ -92,6 +93,7 @@ def _move_out(db: Session, user: User) -> None:
     if was_owner:
         heir = min((m for m in old.members if m is not user), key=lambda m: m.id)
         heir.household_role = "owner"
+    db.query(TaskReminder).filter(TaskReminder.user_id == user.id).delete()
     db.commit()
 
 

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from core.database import get_db
 from core.households import get_household_plant, household_plants
+from core.reminders import deliver, remind
 from core.security import get_current_user
 from models.plant import Plant
 from models.push_subscription import PushSubscription
@@ -110,20 +111,10 @@ def notify_schedule(
     schedule = db.query(CareSchedule).filter(CareSchedule.id == schedule_id).first()
     if not schedule:
         raise HTTPException(404, "Schedule not found")
-    plant = get_household_plant(schedule.plant_id, db, current_user)
-    subs = (
-        db.query(PushSubscription)
-        .filter(PushSubscription.user_id == current_user.id)
-        .all()
-    )
-    for sub in subs:
-        send_push(
-            sub,
-            "🌱 Sprout — 1 task due today",
-            f"{schedule.task_type} your {plant.name}",
-            url=f"/plants/{plant.id}",
-        )
-    return {"sent": len(subs)}
+    get_household_plant(schedule.plant_id, db, current_user)
+    pushes = remind(db, current_user, [schedule], datetime.utcnow())
+    deliver(pushes)
+    return {"sent": len(pushes)}
 
 
 class SetHourRequest(BaseModel):

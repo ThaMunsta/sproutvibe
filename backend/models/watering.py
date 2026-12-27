@@ -26,7 +26,28 @@ class CareSchedule(Base):
 
     plant = relationship("Plant", back_populates="care_schedules")
     last_done_by_user = relationship("User")
+    reminders = relationship("TaskReminder", cascade="all, delete-orphan")
 
     @property
     def last_done_by(self) -> str | None:
         return self.last_done_by_user.name if self.last_done_by_user else None
+
+
+class TaskReminder(Base):
+    """Who was already reminded about a task that is still open.
+
+    If somebody else in the household does it, these are the people whose
+    reminder is now out of date.
+    """
+
+    __tablename__ = "task_reminders"
+
+    id = Column(Integer, primary_key=True, index=True)
+    schedule_id = Column(
+        Integer, ForeignKey("care_schedules.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    # True when it was one line in a combined reminder rather than its own.
+    in_summary = Column(Boolean, default=False, nullable=False)

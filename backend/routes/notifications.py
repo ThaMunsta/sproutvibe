@@ -12,6 +12,11 @@ from models.push_subscription import PushSubscription
 from models.user import User
 
 logger = logging.getLogger("planta")
+
+# How long the push service keeps trying a phone that is off or offline. The
+# default is 0, which drops the reminder. Longer than this and it is stale.
+PUSH_TTL_SECONDS = 12 * 60 * 60
+
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
@@ -76,8 +81,13 @@ def unsubscribe(
     db.commit()
 
 
-def send_push(subscription: PushSubscription, title: str, body: str, url: str = "/"):
-    """Send a Web Push notification to a single subscription. Silently removes stale subscriptions."""
+def send_push(
+    subscription: PushSubscription, title: str, body: str, url: str = "/", **extra
+):
+    """Send a Web Push notification to a single subscription. Silently removes stale subscriptions.
+
+    `extra` reaches frontend/src/sw.js as is: tag, actions, token, silent.
+    """
     if not VAPID_PRIVATE_KEY:
         logger.warning("VAPID_PRIVATE_KEY not set — skipping push")
         return
@@ -89,9 +99,10 @@ def send_push(subscription: PushSubscription, title: str, body: str, url: str = 
                 "endpoint": subscription.endpoint,
                 "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},
             },
-            data=json.dumps({"title": title, "body": body, "url": url}),
+            data=json.dumps({"title": title, "body": body, "url": url, **extra}),
             vapid_private_key=VAPID_PRIVATE_KEY,
             vapid_claims={"sub": VAPID_EMAIL},
+            ttl=PUSH_TTL_SECONDS,
         )
     except Exception as exc:
         logger.warning(f"Push failed for subscription {subscription.id}: {exc}")

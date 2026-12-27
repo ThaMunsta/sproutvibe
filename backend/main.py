@@ -166,15 +166,16 @@ def seed_config():
 
 
 async def send_due_notifications():
-    """Hourly job: send push notifications to users whose preferred notification hour matches now."""
+    """Hourly job: remind everyone whose preferred notification hour is now.
+
+    Everybody in a household is reminded of its plants, each at their own hour.
+    """
     from collections import defaultdict
     from datetime import datetime, timedelta
 
-    from models.plant import Plant
-    from models.push_subscription import PushSubscription
-    from models.setting import Setting
+    from core.reminders import deliver, remind, wants_reminder_at
+    from models.user import User
     from models.watering import CareSchedule
-    from routes.notifications import send_push
 
     db = SessionLocal()
     try:
@@ -184,84 +185,22 @@ async def send_due_notifications():
         # Fetch all active schedules and filter in Python so each schedule's
         # notify_days_before offset can be applied individually. A snoozed task
         # ignores the offset: "check again in 2 days" must not notify today.
-        all_active = (
+        due_by_household: dict = defaultdict(list)
+        for s in (
             db.query(CareSchedule)
             .filter(CareSchedule.is_active, CareSchedule.next_due_at.isnot(None))
-            .all()
+            .order_by(CareSchedule.next_due_at)
+        ):
+            lead = timedelta(days=0 if s.snoozed_until else s.notify_days_before)
+            if s.plant and s.next_due_at - lead <= today_end:
+                due_by_household[s.plant.household_id].append(s)
+
+        users = (
+            db.query(User).filter(User.household_id.in_(list(due_by_household))).all()
         )
-        due_schedules = [
-            s
-            for s in all_active
-            if s.next_due_at
-            - timedelta(days=0 if s.snoozed_until else s.notify_days_before)
-            <= today_end
-        ]
-
-        # Group by user
-        user_tasks: dict = defaultdict(list)
-        user_overdue: dict = defaultdict(list)
-        for s in due_schedules:
-            plant = db.query(Plant).filter(Plant.id == s.plant_id).first()
-            if not plant:
-                continue
-            if s.snoozed_until and s.task_type == "water":
-                label = f"check if {plant.name}'s soil is dry yet"
-            else:
-                label = f"{s.task_type} your {plant.name}"
-            for member in plant.household.members:
-                if s.next_due_at < now:
-                    user_overdue[member.id].append(label)
-                else:
-                    user_tasks[member.id].append(label)
-
-        all_user_ids = set(user_tasks) | set(user_overdue)
-        for user_id in all_user_ids:
-            # Check user's notification preferences
-            enabled_row = (
-                db.query(Setting)
-                .filter(
-                    Setting.user_id == user_id, Setting.key == "notifications_enabled"
-                )
-                .first()
-            )
-            if enabled_row and enabled_row.value == "false":
-                continue
-
-            hour_row = (
-                db.query(Setting)
-                .filter(Setting.user_id == user_id, Setting.key == "notifications_hour")
-                .first()
-            )
-            preferred_hour = int(hour_row.value) if hour_row else 8
-            if now.hour != preferred_hour:
-                continue
-
-            subs = (
-                db.query(PushSubscription)
-                .filter(PushSubscription.user_id == user_id)
-                .all()
-            )
-            if not subs:
-                continue
-
-            overdue = user_overdue.get(user_id, [])
-            due = user_tasks.get(user_id, [])
-            all_tasks = overdue + due
-            count = len(all_tasks)
-
-            if overdue:
-                title = f"🌱 SproutVibe — {len(overdue)} task{'s' if len(overdue) != 1 else ''} overdue"
-            else:
-                title = (
-                    f"🌱 SproutVibe — {count} task{'s' if count != 1 else ''} due today"
-                )
-
-            body = ", ".join(all_tasks[:5])
-            if len(all_tasks) > 5:
-                body += f" and {len(all_tasks) - 5} more"
-
-            for sub in subs:
-                send_push(sub, title, body)
+        for user in users:
+            if wants_reminder_at(db, user.id, now.hour):
+                deliver(remind(db, user, due_by_household[user.household_id], now))
     finally:
         db.close()
 

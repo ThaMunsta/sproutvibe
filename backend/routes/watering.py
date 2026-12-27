@@ -1,11 +1,20 @@
 from datetime import datetime, timedelta
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from core.database import get_db
 from core.households import get_household_plant, household_plants
+from core.reminders import (
+    DONE_WORDS,
+    deliver,
+    first_name,
+    follow_up,
+    read_action_token,
+    task_state,
+)
 from core.security import get_current_user
 from models.user import User
 from models.watering import CareSchedule
@@ -48,6 +57,20 @@ class SnoozeRequest(BaseModel):
     days: int | None = Field(default=None, ge=1, le=30)
 
 
+def _get_schedule(
+    plant_id: int, schedule_id: int, db: Session, user: User
+) -> CareSchedule:
+    get_household_plant(plant_id, db, user)
+    schedule = (
+        db.query(CareSchedule)
+        .filter(CareSchedule.id == schedule_id, CareSchedule.plant_id == plant_id)
+        .first()
+    )
+    if not schedule:
+        raise HTTPException(status_code=404, detail="Schedule not found")
+    return schedule
+
+
 def _compute_next_due(last_done_at: datetime | None, frequency_days: int) -> datetime:
     base = last_done_at or datetime.utcnow()
     return base + timedelta(days=frequency_days)
@@ -56,6 +79,56 @@ def _compute_next_due(last_done_at: datetime | None, frequency_days: int) -> dat
 def _default_snooze_days(frequency_days: int) -> int:
     """About a quarter of the interval: 1 day for a fern, a week for a cactus."""
     return max(1, min(7, round(frequency_days / 4)))
+
+
+def _complete(
+    schedule: CareSchedule, user: User, db: Session, background: BackgroundTasks
+) -> None:
+    """Mark done and let the others who were reminded know."""
+    now = datetime.utcnow()
+    schedule.last_done_at = now
+    schedule.last_done_by_id = user.id
+    schedule.next_due_at = _compute_next_due(now, schedule.frequency_days)
+    schedule.snoozed_until = None
+    db.commit()
+    done = DONE_WORDS.get(schedule.task_type, "Done")
+    pushes = follow_up(
+        db,
+        schedule,
+        user,
+        title=f"{first_name(user)} took care of {schedule.plant.name}",
+        body=f"{done}, so there's nothing left for you to do.",
+    )
+    background.add_task(deliver, pushes)
+
+
+def _postpone(
+    schedule: CareSchedule,
+    days: int | None,
+    user: User,
+    db: Session,
+    background: BackgroundTasks,
+) -> None:
+    now = datetime.utcnow()
+    check_at = now + timedelta(
+        days=days or _default_snooze_days(schedule.frequency_days)
+    )
+    # Never pull a task that is not due yet closer than it already was.
+    if schedule.next_due_at:
+        check_at = max(check_at, schedule.next_due_at)
+    schedule.next_due_at = check_at
+    schedule.snoozed_until = check_at
+    db.commit()
+    wait = max(1, round((check_at - now).total_seconds() / 86400))
+    reason = "The soil is still wet. " if schedule.task_type == "water" else ""
+    pushes = follow_up(
+        db,
+        schedule,
+        user,
+        title=f"{first_name(user)} checked {schedule.plant.name}",
+        body=f"{reason}Next check in {wait} day{'s' if wait != 1 else ''}.",
+    )
+    background.add_task(deliver, pushes)
 
 
 @router.get("/", response_model=list[ScheduleOut])
@@ -99,14 +172,7 @@ def update_schedule(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    get_household_plant(plant_id, db, current_user)
-    schedule = (
-        db.query(CareSchedule)
-        .filter(CareSchedule.id == schedule_id, CareSchedule.plant_id == plant_id)
-        .first()
-    )
-    if not schedule:
-        raise HTTPException(status_code=404, detail="Schedule not found")
+    schedule = _get_schedule(plant_id, schedule_id, db, current_user)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(schedule, field, value)
     db.commit()
@@ -118,25 +184,13 @@ def update_schedule(
 def mark_done(
     plant_id: int,
     schedule_id: int,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Mark a task as done — resets last_done_at to now and recalculates next_due_at."""
-    get_household_plant(plant_id, db, current_user)
-    schedule = (
-        db.query(CareSchedule)
-        .filter(CareSchedule.id == schedule_id, CareSchedule.plant_id == plant_id)
-        .first()
-    )
-    if not schedule:
-        raise HTTPException(status_code=404, detail="Schedule not found")
-    schedule.last_done_at = datetime.utcnow()
-    schedule.last_done_by_id = current_user.id
-    schedule.next_due_at = _compute_next_due(
-        schedule.last_done_at, schedule.frequency_days
-    )
-    schedule.snoozed_until = None
-    db.commit()
+    schedule = _get_schedule(plant_id, schedule_id, db, current_user)
+    _complete(schedule, current_user, db, background)
     db.refresh(schedule)
     return schedule
 
@@ -146,26 +200,13 @@ def snooze_schedule(
     plant_id: int,
     schedule_id: int,
     data: SnoozeRequest,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Postpone a task without marking it done, e.g. because the soil is still wet."""
-    get_household_plant(plant_id, db, current_user)
-    schedule = (
-        db.query(CareSchedule)
-        .filter(CareSchedule.id == schedule_id, CareSchedule.plant_id == plant_id)
-        .first()
-    )
-    if not schedule:
-        raise HTTPException(status_code=404, detail="Schedule not found")
-    days = data.days or _default_snooze_days(schedule.frequency_days)
-    check_at = datetime.utcnow() + timedelta(days=days)
-    # Never pull a task that is not due yet closer than it already was.
-    if schedule.next_due_at:
-        check_at = max(check_at, schedule.next_due_at)
-    schedule.next_due_at = check_at
-    schedule.snoozed_until = check_at
-    db.commit()
+    schedule = _get_schedule(plant_id, schedule_id, db, current_user)
+    _postpone(schedule, data.days, current_user, db, background)
     db.refresh(schedule)
     return schedule
 
@@ -177,14 +218,7 @@ def delete_schedule(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    get_household_plant(plant_id, db, current_user)
-    schedule = (
-        db.query(CareSchedule)
-        .filter(CareSchedule.id == schedule_id, CareSchedule.plant_id == plant_id)
-        .first()
-    )
-    if not schedule:
-        raise HTTPException(status_code=404, detail="Schedule not found")
+    schedule = _get_schedule(plant_id, schedule_id, db, current_user)
     db.delete(schedule)
     db.commit()
 
@@ -253,3 +287,48 @@ def get_due_tasks(
         )
         .all()
     )
+
+
+class NotificationAction(BaseModel):
+    token: str
+    action: Literal["done", "snooze"]
+
+
+class NotificationActionOut(BaseModel):
+    status: Literal["ok", "already"]
+    message: str
+
+
+@router_global.post("/notification-action", response_model=NotificationActionOut)
+def notification_action(
+    data: NotificationAction,
+    background: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    """A button on a reminder. The token in the notification stands in for a login."""
+    claims = read_action_token(data.token)
+    user = db.get(User, claims["uid"]) if claims else None
+    if not user or claims["tv"] != (user.token_version or 0):
+        raise HTTPException(401, "This reminder is too old to use.")
+    schedule = db.get(CareSchedule, claims["sid"])
+    # Checked again now: they may have left the household since the reminder.
+    if not schedule or schedule.plant.household_id != user.household_id:
+        raise HTTPException(404, "This task no longer exists.")
+
+    name = schedule.plant.name
+    if not schedule.next_due_at or task_state(schedule) != claims["state"]:
+        doer = schedule.last_done_by_user
+        if schedule.snoozed_until:
+            message = f"{name} was already checked and postponed."
+        elif doer:
+            who = "You" if doer.id == user.id else first_name(doer)
+            message = f"{who} already took care of {name}."
+        else:
+            message = f"{name} isn't due right now."
+        return {"status": "already", "message": message}
+
+    if data.action == "done":
+        _complete(schedule, user, db, background)
+        return {"status": "ok", "message": f"{name} is taken care of."}
+    _postpone(schedule, None, user, db, background)
+    return {"status": "ok", "message": f"We'll ask about {name} again later."}

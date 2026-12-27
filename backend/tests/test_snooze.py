@@ -105,7 +105,7 @@ def test_done_clears_the_snooze(client, auth_headers, add):
 
 @pytest.fixture()
 def run_reminders(db, test_user, monkeypatch):
-    """Run the hourly job as if it were the user's reminder hour; returns the texts."""
+    """Run the hourly job as if it were the user's reminder hour; returns the titles."""
     user_id = test_user.id  # the job closes the session, which detaches test_user
     db.add(
         PushSubscription(
@@ -115,7 +115,8 @@ def run_reminders(db, test_user, monkeypatch):
     db.commit()
     sent = []
     monkeypatch.setattr(
-        "routes.notifications.send_push", lambda sub, title, body: sent.append(body)
+        "routes.notifications.send_push",
+        lambda sub, title, body, **extra: sent.append(title),
     )
     monkeypatch.setattr(main, "SessionLocal", lambda: db)
 
@@ -140,9 +141,9 @@ def test_snoozed_task_stays_quiet_then_asks_to_check_the_soil(
     client, auth_headers, db, add, run_reminders
 ):
     url = add(days_ago=7, notify_days_before=3)
-    assert run_reminders() == ["water your Fern"]
+    assert run_reminders() == ["🌱 Water your Fern"]
     client.post(f"{url}/snooze", json={"days": 2}, headers=auth_headers)
     # notify_days_before=3 would otherwise fire straight away.
     assert run_reminders() == []
     _age(db, 2)
-    assert run_reminders() == ["check if Fern's soil is dry yet"]
+    assert run_reminders() == ["🌱 Check if Fern's soil is dry yet"]
