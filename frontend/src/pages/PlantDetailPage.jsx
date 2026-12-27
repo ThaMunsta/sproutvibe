@@ -4,10 +4,11 @@ import { getPlant, updatePlant, deletePlant, uploadPlantPhoto } from '../api/pla
 import { getSchedules, createSchedule, updateSchedule, markDone, deleteSchedule, snoozeSchedule } from '../api/watering'
 import { resolveMediaUrl } from '../api/client'
 import { getEntries } from '../api/journal'
-import { formatDistanceToNow, format } from 'date-fns'
+import { formatDistanceToNow, format, parseISO } from 'date-fns'
 import PhotoCarousel from '../components/PhotoCarousel'
 import IntervalSuggestion from '../components/IntervalSuggestion'
 import { parseUtc } from '../utils/dates'
+import { acceptSuggestion, automaticText, fromWinterChoice, intervalText, suggestionFrom, winterChoice } from '../utils/schedule'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 const TASK_TYPES = ['water', 'fertilize', 'mist', 'repot']
@@ -26,7 +27,7 @@ export default function PlantDetailPage() {
   const [showAddSchedule, setShowAddSchedule] = useState(false)
   const [newSchedule, setNewSchedule] = useState(EMPTY_SCHEDULE)
   const [justDone, setJustDone] = useState({})
-  const [suggestion, setSuggestion] = useState(null)  // { scheduleId, from, to }
+  const [suggestion, setSuggestion] = useState(null)  // { scheduleId, from, to, inWinter }
   const [editingScheduleId, setEditingScheduleId] = useState(null)
   const [editScheduleValues, setEditScheduleValues] = useState({})
   const [editing, setEditing] = useState(false)
@@ -70,16 +71,15 @@ export default function PlantDetailPage() {
   const handleStillWet = async (schedule) => replaceSchedule(await snoozeSchedule(id, schedule.id))
 
   const handleAcceptSuggestion = async () => {
-    replaceSchedule(await updateSchedule(id, suggestion.scheduleId, { frequency_days: suggestion.to }))
+    replaceSchedule(await updateSchedule(id, suggestion.scheduleId, acceptSuggestion(suggestion)))
     setSuggestion(null)
   }
 
   const handleMarkDone = async (schedule) => {
     const updated = await markDone(id, schedule.id)
     replaceSchedule(updated)
-    setSuggestion(updated.suggested_frequency_days
-      ? { scheduleId: updated.id, from: updated.frequency_days, to: updated.suggested_frequency_days }
-      : null)
+    const suggested = suggestionFrom(updated)
+    setSuggestion(suggested && { scheduleId: updated.id, ...suggested })
     setJustDone((prev) => ({ ...prev, [schedule.id]: true }))
     setTimeout(() => setJustDone((prev) => ({ ...prev, [schedule.id]: false })), 2000)
   }
@@ -98,12 +98,14 @@ export default function PlantDetailPage() {
 
   const startEditSchedule = (s) => {
     setEditingScheduleId(s.id)
-    setEditScheduleValues({ frequency_days: s.frequency_days, notify_days_before: s.notify_days_before, notes: s.notes || '' })
+    setEditScheduleValues({ frequency_days: s.frequency_days, notify_days_before: s.notify_days_before, notes: s.notes || '', ...winterChoice(s) })
   }
 
   const handleUpdateSchedule = async (scheduleId) => {
-    const updated = await updateSchedule(id, scheduleId, editScheduleValues)
-    replaceSchedule(updated)
+    const { frequency_days, notify_days_before, notes } = editScheduleValues
+    replaceSchedule(await updateSchedule(id, scheduleId, {
+      frequency_days, notify_days_before, notes, winter_days: fromWinterChoice(editScheduleValues),
+    }))
     setEditingScheduleId(null)
   }
 
@@ -215,7 +217,7 @@ export default function PlantDetailPage() {
         {tab === 'care' && (
           <div className="space-y-3">
             {schedules.map((s) => {
-              const isDue = s.next_due_at && parseUtc(s.next_due_at) <= new Date()
+              const isDue = s.next_due_at && !s.paused_until && parseUtc(s.next_due_at) <= new Date()
               const isEditing = editingScheduleId === s.id
               return (
                 <div key={s.id} className={`rounded-xl border p-4 ${isDue ? 'border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20' : 'border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800'}`}>
@@ -225,11 +227,13 @@ export default function PlantDetailPage() {
                       <p className="font-medium text-gray-800 dark:text-gray-100 capitalize">{s.task_type}</p>
                       <button onClick={() => startEditSchedule(s)} className="text-left">
                         <p className="text-xs text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 transition-colors">
-                          Every {s.frequency_days} day{s.frequency_days !== 1 ? 's' : ''}
+                          {intervalText(s)}
                           {s.notify_days_before > 0 ? ` · notify ${s.notify_days_before}d early` : ''}
                         </p>
                       </button>
-                      {s.next_due_at && (
+                      {s.paused_until ? (
+                        <p className="text-xs text-gray-500 dark:text-gray-400">❄️ Paused until {format(parseISO(s.paused_until), 'MMMM')}</p>
+                      ) : s.next_due_at && (
                         <p className={`text-xs ${isDue ? 'text-orange-600 dark:text-orange-400 font-medium' : 'text-gray-400 dark:text-gray-500'}`}>
                           {s.snoozed_until ? (isDue ? 'Check again, due' : 'Snoozed, check again') : isDue ? 'Overdue' : 'Due'}{' '}
                           {formatDistanceToNow(parseUtc(s.next_due_at), { addSuffix: true })}
@@ -260,6 +264,7 @@ export default function PlantDetailPage() {
                       className="mt-3"
                       from={suggestion.from}
                       to={suggestion.to}
+                      inWinter={suggestion.inWinter}
                       onAccept={handleAcceptSuggestion}
                       onDismiss={() => setSuggestion(null)}
                     />
@@ -277,6 +282,32 @@ export default function PlantDetailPage() {
                         />
                         <span className="text-xs text-gray-500 dark:text-gray-400">days</span>
                       </div>
+                      {s.auto_winter_days != null && (
+                        <div className="flex items-center gap-2">
+                          <label htmlFor={`winter-${s.id}`} className="text-xs text-gray-500 dark:text-gray-400 w-14 shrink-0">In winter</label>
+                          <select
+                            id={`winter-${s.id}`}
+                            value={editScheduleValues.winter}
+                            onChange={e => setEditScheduleValues(v => ({ ...v, winter: e.target.value, winterDays: v.winterDays || v.frequency_days }))}
+                            className="border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                          >
+                            <option value="auto">{Number(editScheduleValues.frequency_days) === s.frequency_days ? automaticText(s) : 'automatic'}</option>
+                            <option value="days">every</option>
+                            <option value="paused">paused</option>
+                          </select>
+                          {editScheduleValues.winter === 'days' && (
+                            <>
+                              <input
+                                type="number" min={1} max={3650} aria-label="Days between in winter"
+                                value={editScheduleValues.winterDays}
+                                onChange={e => setEditScheduleValues(v => ({ ...v, winterDays: parseInt(e.target.value) || 1 }))}
+                                className="w-16 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                              />
+                              <span className="text-xs text-gray-500 dark:text-gray-400">days</span>
+                            </>
+                          )}
+                        </div>
+                      )}
                       <div className="flex items-center gap-2">
                         <label className="text-xs text-gray-500 dark:text-gray-400 w-14 shrink-0">Notify</label>
                         <select

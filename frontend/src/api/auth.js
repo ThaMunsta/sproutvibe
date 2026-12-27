@@ -17,6 +17,8 @@ export const getMe = () => api.get('/auth/me').then(r => r.data)
 
 export const updateMe = (name) => api.put('/auth/me', { name }).then(r => r.data)
 
+export const setWinter = (winter) => api.put('/auth/me', { winter }).then(r => r.data)
+
 // Changing the password invalidates every existing token, including this
 // client's, so the caller must sign in again afterwards.
 export const changePassword = (currentPassword, newPassword) =>

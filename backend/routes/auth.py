@@ -2,6 +2,7 @@ import os
 import uuid
 from datetime import datetime, timedelta
 from hmac import compare_digest
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
@@ -38,6 +39,7 @@ class UserOut(BaseModel):
     name: str
     email: str
     is_demo: bool = False
+    winter: str = "off"  # when it is winter there: north | south | off
 
     class Config:
         from_attributes = True
@@ -103,7 +105,8 @@ def me(current_user: User = Depends(get_current_user)):
 
 
 class UpdateMeRequest(BaseModel):
-    name: str
+    name: str | None = None
+    winter: Literal["north", "south", "off"] | None = None
 
 
 @router.put("/me", response_model=UserOut)
@@ -112,7 +115,13 @@ def update_me(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    current_user.name = req.name.strip()
+    if req.name is not None:
+        current_user.name = req.name.strip()
+    if req.winter and req.winter != current_user.winter:
+        current_user.winter = req.winter
+        for plant in current_user.plants:
+            for schedule in plant.care_schedules:
+                schedule.reschedule()
     db.commit()
     db.refresh(current_user)
     return current_user

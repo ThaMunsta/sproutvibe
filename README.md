@@ -282,6 +282,20 @@ and is easy to add to.
 
 ---
 
+## Winter mode
+
+Most house plants rest in winter, and the same watering all year is too much for
+them. Pick your winter under **Settings → Plant care**, and in those months:
+
+- there is more time between waterings, depending on the plant: twice as long for
+  a snake plant, no difference for a fern
+- feeding is paused until spring, without reminders
+- plants that grow or bloom in winter, such as cyclamen, are left alone
+
+You can also pick an interval for winter yourself, for each task.
+
+---
+
 ## License
 
 [MIT](LICENSE) — do whatever you like with it.

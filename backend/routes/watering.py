@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -18,6 +18,9 @@ class ScheduleOut(BaseModel):
     plant_id: int
     task_type: str
     frequency_days: int
+    winter_days: int | None  # None: automatic, 0: paused
+    auto_winter_days: int | None  # what automatic means here, None: no winter mode
+    paused_until: date | None
     notify_days_before: int
     last_done_at: datetime | None
     next_due_at: datetime | None
@@ -33,11 +36,15 @@ class ScheduleOut(BaseModel):
 class ScheduleDone(ScheduleOut):
     # Set when "soil still wet" showed the interval is too short for this plant.
     suggested_frequency_days: int | None = None
+    # What it is now, and whether that is the interval for winter
+    current_days: int
+    in_winter: bool
 
 
 class ScheduleCreate(BaseModel):
     task_type: str = "water"
     frequency_days: int
+    winter_days: int | None = Field(default=None, ge=0, le=3650)
     notify_days_before: int = 0
     last_done_at: datetime | None = None
     notes: str | None = None
@@ -46,6 +53,8 @@ class ScheduleCreate(BaseModel):
 class ScheduleUpdate(BaseModel):
     task_type: str | None = None
     frequency_days: int | None = None
+    # Unlike the others this can be set to null, which makes it automatic again
+    winter_days: int | None = Field(default=None, ge=0, le=3650)
     notify_days_before: int | None = None
     is_active: bool | None = None
     notes: str | None = None  # empty string clears it
@@ -62,11 +71,6 @@ def _get_plant(plant_id: int, db: Session, user: User) -> Plant:
     if not plant:
         raise HTTPException(status_code=404, detail="Plant not found")
     return plant
-
-
-def _compute_next_due(last_done_at: datetime | None, frequency_days: int) -> datetime:
-    base = last_done_at or datetime.utcnow()
-    return base + timedelta(days=frequency_days)
 
 
 def _default_snooze_days(frequency_days: int) -> int:
@@ -88,7 +92,7 @@ def _suggest_frequency(schedule: CareSchedule, now: datetime) -> int | None:
         return None
     dry_at = min(now, schedule.snoozed_until)
     days = round((dry_at - schedule.last_done_at).total_seconds() / 86400)
-    return days if days > schedule.frequency_days else None
+    return days if days > schedule.days_at(now) else None
 
 
 @router.get("/", response_model=list[ScheduleOut])
@@ -108,18 +112,17 @@ def create_schedule(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    _get_plant(plant_id, db, current_user)
-    next_due = _compute_next_due(data.last_done_at, data.frequency_days)
     schedule = CareSchedule(
-        plant_id=plant_id,
+        plant=_get_plant(plant_id, db, current_user),
         task_type=data.task_type,
         frequency_days=data.frequency_days,
+        winter_days=data.winter_days,
         notify_days_before=data.notify_days_before,
         last_done_at=data.last_done_at,
-        next_due_at=next_due,
         notes=data.notes or None,
     )
     db.add(schedule)
+    schedule.next_due_at = schedule.due_after(data.last_done_at or datetime.utcnow())
     db.commit()
     db.refresh(schedule)
     return schedule
@@ -141,16 +144,16 @@ def update_schedule(
     )
     if not schedule:
         raise HTTPException(status_code=404, detail="Schedule not found")
-    old_frequency = schedule.frequency_days
+    old_interval = (schedule.frequency_days, schedule.winter_days)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(schedule, field, value)
+    if "winter_days" in data.model_fields_set:
+        schedule.winter_days = data.winter_days
     schedule.notes = schedule.notes or None
-    if schedule.frequency_days != old_frequency:
+    if (schedule.frequency_days, schedule.winter_days) != old_interval:
         # Without this a new interval only took effect after the next "done".
-        schedule.next_due_at = _compute_next_due(
-            schedule.last_done_at or schedule.created_at, schedule.frequency_days
-        )
         schedule.snoozed_until = None
+        schedule.reschedule()
     db.commit()
     db.refresh(schedule)
     return schedule
@@ -175,13 +178,16 @@ def mark_done(
     now = datetime.utcnow()
     suggested = _suggest_frequency(schedule, now)
     schedule.last_done_at = now
-    schedule.next_due_at = _compute_next_due(now, schedule.frequency_days)
+    schedule.next_due_at = schedule.due_after(now)
     schedule.snoozed_until = None
     db.commit()
     db.refresh(schedule)
-    result = ScheduleDone.model_validate(schedule)
-    result.suggested_frequency_days = suggested
-    return result
+    return ScheduleDone(
+        **ScheduleOut.model_validate(schedule).model_dump(),
+        suggested_frequency_days=suggested,
+        current_days=schedule.days_at(now),
+        in_winter=schedule.is_winter(now),
+    )
 
 
 @router.post("/{schedule_id}/snooze", response_model=ScheduleOut)
@@ -201,8 +207,11 @@ def snooze_schedule(
     )
     if not schedule:
         raise HTTPException(status_code=404, detail="Schedule not found")
-    days = data.days or _default_snooze_days(schedule.frequency_days)
-    check_at = datetime.utcnow() + timedelta(days=days)
+    now = datetime.utcnow()
+    days = data.days or _default_snooze_days(
+        schedule.days_at(now) or schedule.frequency_days
+    )
+    check_at = now + timedelta(days=days)
     # Never pull a task that is not due yet closer than it already was.
     if schedule.next_due_at:
         check_at = max(check_at, schedule.next_due_at)
@@ -268,6 +277,8 @@ def get_schedule_summary(
 
     result = []
     for s in rows:
+        if s.is_paused(now):
+            continue
         delta = s.next_due_at - now
         # Use round() to match date-fns formatDistanceToNow behaviour on the frontend
         days_until = round(delta.total_seconds() / 86400)
@@ -291,7 +302,7 @@ def get_due_tasks(
     plant_ids = [
         p.id for p in db.query(Plant).filter(Plant.owner_id == current_user.id).all()
     ]
-    return (
+    due = (
         db.query(CareSchedule)
         .filter(
             CareSchedule.plant_id.in_(plant_ids),
@@ -300,3 +311,4 @@ def get_due_tasks(
         )
         .all()
     )
+    return [s for s in due if not s.is_paused(now)]

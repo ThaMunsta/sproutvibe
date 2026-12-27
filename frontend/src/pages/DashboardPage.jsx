@@ -8,6 +8,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { resolveMediaUrl } from '../api/client'
 import IntervalSuggestion from '../components/IntervalSuggestion'
 import { parseUtc } from '../utils/dates'
+import { acceptSuggestion, suggestionFrom } from '../utils/schedule'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 
@@ -68,7 +69,7 @@ export default function DashboardPage() {
   const [notifBanner, setNotifBanner] = useState(false)
   const [notifSubscribing, setNotifSubscribing] = useState(false)
   const [snoozed, setSnoozed] = useState(null)        // last postponed task
-  const [suggestion, setSuggestion] = useState(null)  // { task, from, to }
+  const [suggestion, setSuggestion] = useState(null)  // { task, from, to, inWinter }
 
   const load = async () => {
     const [tasks, plantList, summary, health] = await Promise.all([
@@ -103,9 +104,8 @@ export default function DashboardPage() {
   const handleDone = async (task) => {
     const updated = await markDone(task.plant_id, task.id)
     setSnoozed(null)
-    setSuggestion(updated.suggested_frequency_days
-      ? { task, from: updated.frequency_days, to: updated.suggested_frequency_days }
-      : null)
+    const suggested = suggestionFrom(updated)
+    setSuggestion(suggested && { task, ...suggested })
     removeDueTask(task)
   }
 
@@ -115,8 +115,8 @@ export default function DashboardPage() {
   }
 
   const handleAcceptSuggestion = async () => {
-    const { task, to } = suggestion
-    await updateSchedule(task.plant_id, task.id, { frequency_days: to })
+    const { task } = suggestion
+    await updateSchedule(task.plant_id, task.id, acceptSuggestion(suggestion))
     setSuggestion(null)
     refreshBadges()
   }
@@ -189,6 +189,7 @@ export default function DashboardPage() {
                 plantName={plantMap[suggestion.task.plant_id]?.name}
                 from={suggestion.from}
                 to={suggestion.to}
+                inWinter={suggestion.inWinter}
                 onAccept={handleAcceptSuggestion}
                 onDismiss={() => setSuggestion(null)}
               />

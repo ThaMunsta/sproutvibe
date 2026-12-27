@@ -62,7 +62,7 @@ describe('DashboardPage due tasks', () => {
   })
 
   it('offers the longer interval and applies it only when accepted', async () => {
-    markDone.mockResolvedValue({ ...task(), suggested_frequency_days: 9 })
+    markDone.mockResolvedValue({ ...task(), suggested_frequency_days: 9, current_days: 7, in_winter: false })
     updateSchedule.mockResolvedValue({})
     await renderWith(task())
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))

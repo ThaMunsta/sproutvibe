@@ -21,4 +21,7 @@ class User(Base):
     # nothing for anyone already holding one.
     token_version = Column(Integer, nullable=False, default=0, server_default="0")
 
+    # When it is winter there: a key of core.seasons.WINTERS, or "off"
+    winter = Column(String, nullable=False, default="off", server_default="off")
+
     plants = relationship("Plant", back_populates="owner", cascade="all, delete-orphan")

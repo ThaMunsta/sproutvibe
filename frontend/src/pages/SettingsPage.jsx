@@ -6,6 +6,7 @@ import { getServerUrl, clearServerUrl } from '../api/client'
 import { getVapidPublicKey, subscribeUser, unsubscribeUser } from '../api/notifications'
 import { changePassword, updateMe } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
+import WinterSection from '../components/WinterSection'
 
 // Each integration is defined here — add new ones by extending this array
 const INTEGRATIONS = [
@@ -577,6 +578,11 @@ export default function SettingsPage({ theme, setTheme }) {
           </button>
           {pwError && <p className="text-sm text-red-500 mt-2">✗ {pwError}</p>}
         </div>
+      </section>
+
+      <section className="mb-8">
+        <h2 className="text-sm font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4">Plant care</h2>
+        <WinterSection />
       </section>
 
       <section className="mb-8">

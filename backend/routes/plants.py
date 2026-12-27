@@ -590,8 +590,12 @@ def update_plant(
     )
     if not plant:
         raise HTTPException(status_code=404, detail="Plant not found")
+    old_species = plant.species
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(plant, field, value)
+    if plant.species != old_species:
+        for schedule in plant.care_schedules:
+            schedule.reschedule()  # what it needs in winter depends on the species
     db.commit()
     db.refresh(plant)
     return plant

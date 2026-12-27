@@ -11,6 +11,9 @@
 #   soil     which of the watering advice below applies
 #   feed     days between feeding, none if left out
 #   light    which of the light advice below applies
+#   winter   grows: needs the same in winter as in the rest of the year
+#            blooms: the same water, but no feeding
+#            if left out it needs less water, see below, and no feeding
 
 soil:
   dry: Water once the soil is dry all the way down. Too much water harms it more than too little. In winter it needs far less.
@@ -26,6 +29,22 @@ soil:
   vase: Change the water it stands in, or keep the soil lightly moist if it is planted. It prefers rainwater or filtered water.
   mounted: Soak the root ball or the board in water for ten minutes, then let it drip dry.
   rain: Keep the soil moist, with rainwater if you can. Lime in tap water turns its leaves yellow.
+
+# How much longer to wait between waterings in winter: 2 is twice as long
+winter:
+  dry: 2
+  half: 1.5
+  top: 1.25
+  moist: 1.25
+  wet: 1
+  below: 1.25
+  orchid: 1.25
+  air: 1
+  cup: 1.25
+  bog: 1.25
+  vase: 1
+  mounted: 1.25
+  rain: 1.25
 
 light:
   low: Copes with a darker spot, grows better in bright light without direct sun
@@ -145,15 +164,15 @@ plants:
   - {name: Crown of thorns, species: [Euphorbia milii], water: 10, soil: half, feed: 30, light: sun}
   - {name: African milk tree, species: [Euphorbia trigona], water: 14, soil: dry, feed: 60, light: sun}
   - {name: Desert cactus, also: [Cactus, golden barrel, bunny ears, prickly pear, moon cactus, pincushion cactus], species: [Kroenleinia grusonii, Echinocactus grusonii], genus: [Kroenleinia, Echinocactus, Opuntia, Mammillaria, Gymnocalycium, Cereus, Rebutia, Parodia, Echinopsis, Astrophytum, Ferocactus], water: 14, soil: dry, feed: 60, light: sun}
-  - {name: Christmas cactus, also: [Thanksgiving cactus, holiday cactus], species: [Schlumbergera buckleyi, Schlumbergera bridgesii], genus: [Schlumbergera], water: 7, soil: top, feed: 30, light: bright}
+  - {name: Christmas cactus, also: [Thanksgiving cactus, holiday cactus], species: [Schlumbergera buckleyi, Schlumbergera bridgesii], genus: [Schlumbergera], water: 7, soil: top, feed: 30, light: bright, winter: blooms}
   - {name: Mistletoe cactus, species: [Rhipsalis baccifera], genus: [Rhipsalis], water: 7, soil: half, feed: 30, light: bright}
 
   # ── Flowers ───────────────────────────────────────────────────────────────
   - {name: Moth orchid, also: [Orchid, phalaenopsis], species: [Phalaenopsis amabilis], genus: [Phalaenopsis], water: 7, soil: orchid, feed: 30, light: bright}
   - {name: African violet, species: [Streptocarpus ionanthus, Saintpaulia ionantha], genus: [Saintpaulia], water: 6, soil: below, feed: 30, light: bright}
-  - {name: Cyclamen, species: [Cyclamen persicum], water: 5, soil: below, feed: 30, light: medium}
-  - {name: Poinsettia, species: [Euphorbia pulcherrima], water: 6, soil: top, light: bright}
-  - {name: Amaryllis, species: [Hippeastrum hybridum], genus: [Hippeastrum], water: 7, soil: top, feed: 30, light: bright}
+  - {name: Cyclamen, species: [Cyclamen persicum], water: 5, soil: below, feed: 30, light: medium, winter: grows}
+  - {name: Poinsettia, species: [Euphorbia pulcherrima], water: 6, soil: top, light: bright, winter: blooms}
+  - {name: Amaryllis, species: [Hippeastrum hybridum], genus: [Hippeastrum], water: 7, soil: top, feed: 30, light: bright, winter: grows}
   - {name: Gardenia, species: [Gardenia jasminoides], water: 4, soil: rain, feed: 30, light: bright}
   - {name: Azalea, species: [Rhododendron simsii], water: 3, soil: rain, feed: 30, light: medium}
   - {name: Jasmine, species: [Jasminum polyanthum], genus: [Jasminum], water: 4, soil: moist, feed: 30, light: sun}

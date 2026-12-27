@@ -48,7 +48,7 @@ def reset_all_due(
     now = datetime.utcnow()
     for s in schedules:
         s.last_done_at = now
-        s.next_due_at = now + timedelta(days=s.frequency_days)
+        s.next_due_at = s.due_after(now)
     db.commit()
     return {"updated": len(schedules)}
 

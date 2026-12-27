@@ -44,6 +44,8 @@ def _fmt_plant(p: dict) -> str:
 
 def _fmt_schedule(s: dict) -> str:
     due = s.get("next_due_at", "unknown")
+    if s.get("paused_until"):
+        due = f"paused for winter until {s['paused_until']}"
     return f"[{s['id']}] {s['task_type']} every {s['frequency_days']} days — next due: {due}"
 
 

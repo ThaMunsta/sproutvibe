@@ -13,7 +13,8 @@ from pydantic import BaseModel
 
 from ai.care import CareTask
 
-FEEDING = "In spring and summer only, at half the dose on the label."
+FEEDING = "At half the dose on the label, and not in winter."
+FEEDING_ALL_YEAR = "While it is growing, at half the dose on the label."
 
 
 class HousePlant(BaseModel):
@@ -22,6 +23,8 @@ class HousePlant(BaseModel):
     species: str  # the current scientific name
     light: str
     care: list[CareTask]
+    winter_stretch: float  # how much longer to wait between waterings
+    feeds_in_winter: bool
 
 
 def _words(text: str) -> list[str]:
@@ -44,6 +47,7 @@ def _load() -> None:
     path = Path(__file__).with_name("plants.yaml")
     data: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8"))
     for entry in data["plants"]:
+        winter = entry.get("winter")
         care = [
             CareTask(
                 task_type="water",
@@ -54,7 +58,9 @@ def _load() -> None:
         if "feed" in entry:
             care.append(
                 CareTask(
-                    task_type="fertilize", frequency_days=entry["feed"], notes=FEEDING
+                    task_type="fertilize",
+                    frequency_days=entry["feed"],
+                    notes=FEEDING_ALL_YEAR if winter == "grows" else FEEDING,
                 )
             )
         plant = HousePlant(
@@ -63,6 +69,8 @@ def _load() -> None:
             species=entry["species"][0],
             light=data["light"][entry["light"]],
             care=care,
+            winter_stretch=1 if winter else data["winter"][entry["soil"]],
+            feeds_in_winter=winter == "grows",
         )
         _by_id[plant.id] = plant
         for species in entry["species"]:

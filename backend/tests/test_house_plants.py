@@ -53,9 +53,10 @@ def test_every_plant_makes_sense():
         if plant["soil"] in ("wet", "bog"):
             assert plant["water"] <= 4, plant["name"]
         unknown = plant.keys() - set(
-            "name also species genus water soil feed light".split()
+            "name also species genus water soil feed light winter".split()
         )
         assert not unknown, plant["name"]
+        assert plant.get("winter") in (None, "grows", "blooms"), plant["name"]
 
 
 # ── Finding a plant ──────────────────────────────────────────────────────────
