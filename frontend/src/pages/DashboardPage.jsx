@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getDueTasks, markDone, getScheduleSummary, snoozeSchedule } from '../api/watering'
-import { getPlants, getHealthSummary } from '../api/plants'
+import { getPlants, getHealthSummary, updatePlant } from '../api/plants'
 import { getVapidPublicKey, subscribeUser } from '../api/notifications'
 import { useAuth } from '../hooks/useAuth'
 import { formatDistanceToNow } from 'date-fns'
 import { resolveMediaUrl } from '../api/client'
+import MovePlants from '../components/MovePlants'
+import { byRoom, roomLookup, roomNames } from '../utils/rooms'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 
@@ -56,6 +58,63 @@ function PlantScheduleBadges({ schedules }) {
   )
 }
 
+const HEALTH_COLORS = {
+  thriving: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
+  good: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400',
+  okay: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400',
+  poor: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400',
+}
+const OTHER_HEALTH = 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'
+
+// Opens the plant, or picks it while you set rooms (`onPick`).
+function PlantCard({ plant, health, schedules, picked, onPick }) {
+  const className = `block w-full text-left bg-white dark:bg-gray-800 rounded-xl shadow-sm border p-3 hover:shadow-md transition-shadow ${
+    picked ? 'border-green-500 ring-2 ring-green-500' : 'border-gray-100 dark:border-gray-700'}`
+  const content = (
+    <>
+      <div className="w-full aspect-square rounded-lg bg-green-50 dark:bg-green-900/30 mb-2 overflow-hidden flex items-center justify-center">
+        {plant.photo_url ? (
+          <img src={resolveMediaUrl(plant.photo_url)} className="w-full h-full object-cover" />
+        ) : (
+          <span className="text-4xl">🪴</span>
+        )}
+      </div>
+      <p className="font-medium text-gray-800 dark:text-gray-100 text-sm truncate">{plant.name}</p>
+      {plant.species && <p className="text-xs text-gray-400 dark:text-gray-500 truncate italic">{plant.species}</p>}
+      {health && (
+        <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full capitalize mt-1 ${HEALTH_COLORS[health] || OTHER_HEALTH}`}>{health}</span>
+      )}
+      <PlantScheduleBadges schedules={schedules} />
+    </>
+  )
+  return onPick
+    ? <button type="button" onClick={onPick} aria-pressed={picked} aria-label={plant.name} className={className}>{content}</button>
+    : <Link to={`/plants/${plant.id}`} className={className}>{content}</Link>
+}
+
+const GRID = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'
+
+function AddPlantTile() {
+  return (
+    <Link
+      to="/plants/new"
+      className="border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl p-3 flex flex-col items-center justify-center hover:border-green-400 hover:text-green-600 transition-colors aspect-square text-gray-300 dark:text-gray-600"
+    >
+      <span className="text-3xl">+</span>
+      <p className="text-xs mt-1">Add plant</p>
+    </Link>
+  )
+}
+
+function RoomName({ room, children }) {
+  return (
+    <div className="flex justify-between items-center mb-2">
+      <h4 className="text-sm font-medium text-gray-500 dark:text-gray-400">{room || 'No room yet'}</h4>
+      {children}
+    </div>
+  )
+}
+
 export default function DashboardPage() {
   const { user } = useAuth()
   const [dueTasks, setDueTasks] = useState([])
@@ -66,6 +125,7 @@ export default function DashboardPage() {
   const [notifBanner, setNotifBanner] = useState(false)
   const [notifSubscribing, setNotifSubscribing] = useState(false)
   const [snoozed, setSnoozed] = useState(null)  // last postponed task
+  const [picked, setPicked] = useState(null)    // ids of the plants to move, null when not setting rooms
 
   const load = async () => {
     const [tasks, plantList, summary, health] = await Promise.all([
@@ -106,6 +166,18 @@ export default function DashboardPage() {
     removeDueTask(task)
   }
 
+  const togglePicked = (ids) => setPicked(prev =>
+    ids.every(id => prev.includes(id)) ? prev.filter(id => !ids.includes(id)) : [...new Set([...prev, ...ids])])
+
+  const handleMove = async (location) => {
+    try {
+      for (const { id } of toMove) await updatePlant(id, { location })
+      setPicked([])
+    } finally {
+      await load()
+    }
+  }
+
   const handleEnableNotifications = async () => {
     setNotifSubscribing(true)
     try {
@@ -127,6 +199,11 @@ export default function DashboardPage() {
   }
 
   const plantMap = Object.fromEntries(plants.map((p) => [p.id, p]))
+  const toMove = plants.filter(plant => picked?.includes(plant.id))  // it may have been deleted elsewhere
+  const plantRooms = byRoom(plants)
+  const roomOf = roomLookup(plants)
+  const rooms = roomNames(plants)
+  const grouped = rooms.length > 0
 
   return (
     <div className="p-4 md:p-8 max-w-5xl mx-auto">
@@ -180,90 +257,94 @@ export default function DashboardPage() {
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">No tasks due right now.</p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {dueTasks.map((task) => {
-                  const plant = plantMap[task.plant_id]
-                  return (
-                    <div key={task.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-3 flex items-center gap-3">
-                      {plant?.photo_url ? (
-                        <img src={resolveMediaUrl(plant.photo_url)} className="w-10 h-10 rounded-full object-cover shrink-0" />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-xl shrink-0">🪴</div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-gray-800 dark:text-gray-100 text-sm truncate">{plant?.name || 'Unknown'}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {TASK_ICONS[task.task_type]} {task.snoozed_until ? 'check soil' : task.task_type} · {formatDistanceToNow(new Date(task.next_due_at))} ago
-                        </p>
-                      </div>
-                      <div className="shrink-0 flex flex-col gap-1.5">
-                        <button
-                          onClick={() => handleDone(task)}
-                          className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs px-2.5 py-1.5 rounded-lg font-medium hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors"
-                        >
-                          Done
-                        </button>
-                        {task.task_type === 'water' && (
-                          <button
-                            onClick={() => handleStillWet(task)}
-                            title="Soil still wet? Remind me later"
-                            className="border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 text-xs px-2.5 py-1.5 rounded-lg font-medium hover:border-green-400 transition-colors"
-                          >
-                            Still wet
-                          </button>
-                        )}
-                      </div>
+              <div className="space-y-5">
+                {byRoom(dueTasks, task => roomOf[task.plant_id]).map(({ room, items }) => (
+                  <section key={room}>
+                    {grouped && <RoomName room={room} />}
+                    <div className="space-y-3">
+                      {items.map((task) => {
+                        const plant = plantMap[task.plant_id]
+                        return (
+                          <div key={task.id} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-3 flex items-center gap-3">
+                            {plant?.photo_url ? (
+                              <img src={resolveMediaUrl(plant.photo_url)} className="w-10 h-10 rounded-full object-cover shrink-0" />
+                            ) : (
+                              <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-xl shrink-0">🪴</div>
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium text-gray-800 dark:text-gray-100 text-sm truncate">{plant?.name || 'Unknown'}</p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {TASK_ICONS[task.task_type]} {task.snoozed_until ? 'check soil' : task.task_type} · {formatDistanceToNow(new Date(task.next_due_at))} ago
+                              </p>
+                            </div>
+                            <div className="shrink-0 flex flex-col gap-1.5">
+                              <button
+                                onClick={() => handleDone(task)}
+                                className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs px-2.5 py-1.5 rounded-lg font-medium hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors"
+                              >
+                                Done
+                              </button>
+                              {task.task_type === 'water' && (
+                                <button
+                                  onClick={() => handleStillWet(task)}
+                                  title="Soil still wet? Remind me later"
+                                  className="border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 text-xs px-2.5 py-1.5 rounded-lg font-medium hover:border-green-400 transition-colors"
+                                >
+                                  Still wet
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
                     </div>
-                  )
-                })}
+                  </section>
+                ))}
               </div>
             )}
           </div>
 
           {/* Plants grid */}
           <div className="md:col-span-2">
-            <div className="flex justify-between items-center mb-3">
-              <h3 className="font-semibold text-gray-700 dark:text-gray-300">My plants ({plants.length})</h3>
+            <div className="flex justify-between items-center gap-4 mb-3">
+              <h3 className="font-semibold text-gray-700 dark:text-gray-300 flex-1">My plants ({plants.length})</h3>
+              {plants.length > 0 && !picked && (
+                <button onClick={() => setPicked([])} className="text-sm text-green-600 font-medium hover:text-green-700">
+                  Set rooms
+                </button>
+              )}
               <Link to="/plants/new" className="text-sm text-green-600 font-medium hover:text-green-700">
                 + Add plant
               </Link>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {plants.map((plant) => (
-                <Link
-                  key={plant.id}
-                  to={`/plants/${plant.id}`}
-                  className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-3 hover:shadow-md transition-shadow"
-                >
-                  <div className="w-full aspect-square rounded-lg bg-green-50 dark:bg-green-900/30 mb-2 overflow-hidden flex items-center justify-center">
-                    {plant.photo_url ? (
-                      <img src={resolveMediaUrl(plant.photo_url)} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-4xl">🪴</span>
+            <div className="space-y-6">
+              {plantRooms.map(({ room, items }) => {
+                const ids = items.map(plant => plant.id)
+                const select = picked && (ids.every(id => picked.includes(id)) ? 'Select none' : 'Select all')
+                return (
+                  <section key={room}>
+                    {grouped && (
+                      <RoomName room={room}>
+                        {picked && (
+                          <button onClick={() => togglePicked(ids)} aria-label={`${select}: ${room || 'No room yet'}`} className="text-xs text-green-600 font-medium hover:text-green-700">
+                            {select}
+                          </button>
+                        )}
+                      </RoomName>
                     )}
-                  </div>
-                  <p className="font-medium text-gray-800 dark:text-gray-100 text-sm truncate">{plant.name}</p>
-                  {plant.species && <p className="text-xs text-gray-400 dark:text-gray-500 truncate italic">{plant.species}</p>}
-                  {healthMap[plant.id] && (
-                    <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full capitalize mt-1 ${
-                      healthMap[plant.id] === 'thriving' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' :
-                      healthMap[plant.id] === 'good'     ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400' :
-                      healthMap[plant.id] === 'okay'     ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400' :
-                      healthMap[plant.id] === 'poor'     ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400' :
-                                                           'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'
-                    }`}>{healthMap[plant.id]}</span>
-                  )}
-                  <PlantScheduleBadges schedules={summaryMap[plant.id]} />
-                </Link>
-              ))}
-              <Link
-                to="/plants/new"
-                className="border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl p-3 flex flex-col items-center justify-center hover:border-green-400 hover:text-green-600 transition-colors aspect-square text-gray-300 dark:text-gray-600"
-              >
-                <span className="text-3xl">+</span>
-                <p className="text-xs mt-1">Add plant</p>
-              </Link>
+                    <div className={GRID}>
+                      {items.map((plant) => (
+                        <PlantCard key={plant.id} plant={plant} health={healthMap[plant.id]} schedules={summaryMap[plant.id]}
+                          picked={picked?.includes(plant.id)} onPick={picked && (() => togglePicked([plant.id]))} />
+                      ))}
+                      {!grouped && !picked && <AddPlantTile />}
+                    </div>
+                  </section>
+                )
+              })}
+              {plants.length === 0 && <div className={GRID}><AddPlantTile /></div>}
             </div>
+            {picked && <MovePlants count={toMove.length} rooms={rooms} onMove={handleMove} onClose={() => setPicked(null)} />}
           </div>
 
         </div>

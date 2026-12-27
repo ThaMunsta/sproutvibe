@@ -6,6 +6,7 @@ import { resolveMediaUrl } from '../api/client'
 import { getEntries } from '../api/journal'
 import { formatDistanceToNow, format } from 'date-fns'
 import PhotoCarousel from '../components/PhotoCarousel'
+import RoomInput from '../components/RoomInput'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 const TASK_TYPES = ['water', 'fertilize', 'mist', 'repot']
@@ -151,8 +152,8 @@ export default function PlantDetailPage() {
               className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100" placeholder="Name" />
             <input value={editForm.species} onChange={e => setEditForm({ ...editForm, species: e.target.value })}
               className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100" placeholder="Species" />
-            <input value={editForm.location} onChange={e => setEditForm({ ...editForm, location: e.target.value })}
-              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100" placeholder="Location" />
+            <RoomInput value={editForm.location} onChange={location => setEditForm({ ...editForm, location })}
+              aria-label="Room" placeholder="Room, e.g. Living room or Balcony" className="px-3 py-2" />
             <textarea value={editForm.notes} onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
               className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100" rows={3} placeholder="Notes" />
             <div className="flex gap-2">

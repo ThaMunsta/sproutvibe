@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { createPlant, searchSpecies, getSpecies, getWikiDescription, getAiCare } from '../api/plants'
 import { createSchedule } from '../api/watering'
 import { resolveMediaUrl } from '../api/client'
+import RoomInput from '../components/RoomInput'
 
 function useDebounce(value, delay) {
   const [debounced, setDebounced] = useState(value)
@@ -278,14 +279,9 @@ export default function AddPlantPage() {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Location</label>
-          <input
-            type="text"
-            value={form.location}
-            onChange={(e) => setForm({ ...form, location: e.target.value })}
-            placeholder="e.g. Living room window"
-            className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
-          />
+          <label htmlFor="plant-room" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Room</label>
+          <RoomInput id="plant-room" value={form.location} onChange={(location) => setForm({ ...form, location })}
+            placeholder="e.g. Living room or Balcony" className="px-4 py-2.5" />
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description / notes</label>

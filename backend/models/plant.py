@@ -14,7 +14,7 @@ class Plant(Base):
     name = Column(String, nullable=False)  # user-given nickname
     species = Column(String, nullable=True)  # botanical/common species name
     photo_url = Column(String, nullable=True)
-    location = Column(String, nullable=True)  # e.g. "Living room window"
+    location = Column(String, nullable=True)  # its room, e.g. "Living room"
     notes = Column(Text, nullable=True)
     acquired_on = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)

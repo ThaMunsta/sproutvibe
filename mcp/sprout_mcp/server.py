@@ -194,7 +194,8 @@ async def add_plant(
     Args:
         name: The plant's nickname (e.g. "Big Monstera").
         species: Common or scientific species name (optional).
-        location: Where the plant lives (e.g. "Living room window").
+        location: The room the plant is in (e.g. "Living room"). The home page
+            groups plants by it, so reuse the rooms that are already there.
         notes: Any extra notes about the plant.
     """
     client = get_client()
@@ -221,7 +222,7 @@ async def update_plant(
         plant_id: The numeric ID of the plant to update.
         name: New nickname (optional).
         species: New species name (optional).
-        location: New location (optional).
+        location: New room (optional).
         notes: New notes (optional).
     """
     client = get_client()

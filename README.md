@@ -271,6 +271,17 @@ setting up.
 
 ---
 
+## Rooms
+
+Give your plants a room and the home page groups them by it, due tasks too, so
+you can do one room at a time. A balcony or patio is a room as well.
+
+**Set rooms** on the home page sorts many plants at once: tap the plants, or a
+whole room, and pick or type where they are. Doing that with a whole room renames
+it, or joins it with another.
+
+---
+
 ## License
 
 [MIT](LICENSE) — do whatever you like with it.
