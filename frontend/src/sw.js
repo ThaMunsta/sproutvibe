@@ -12,8 +12,9 @@ self.addEventListener('push', event => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon: '/icon.svg',
-      badge: '/icon.svg',
+      icon: '/icon-192.png',
+      // Android only uses its outline, so it is the leaves without a background
+      badge: '/badge-96.png',
       data: { url: url || '/' },
     })
   )
