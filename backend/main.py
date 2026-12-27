@@ -170,9 +170,9 @@ async def send_due_notifications():
 
     from models.plant import Plant
     from models.push_subscription import PushSubscription
-    from models.setting import Setting
     from models.watering import CareSchedule
     from routes.notifications import send_push
+    from routes.settings import _get_all
 
     db = SessionLocal()
     try:
@@ -213,24 +213,12 @@ async def send_due_notifications():
 
         all_user_ids = set(user_tasks) | set(user_overdue)
         for user_id in all_user_ids:
-            # Check user's notification preferences
-            enabled_row = (
-                db.query(Setting)
-                .filter(
-                    Setting.user_id == user_id, Setting.key == "notifications_enabled"
-                )
-                .first()
-            )
-            if enabled_row and enabled_row.value == "false":
+            # Settings are stored encrypted, the reminder hour included.
+            prefs = _get_all(user_id, db)
+            if prefs.get("notifications_enabled") == "false":
                 continue
-
-            hour_row = (
-                db.query(Setting)
-                .filter(Setting.user_id == user_id, Setting.key == "notifications_hour")
-                .first()
-            )
-            preferred_hour = int(hour_row.value) if hour_row else 8
-            if now.hour != preferred_hour:
+            hour = prefs.get("notifications_hour") or ""
+            if now.hour != (int(hour) if hour.isdigit() else 8):
                 continue
 
             subs = (
