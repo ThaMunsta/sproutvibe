@@ -15,6 +15,7 @@ import models.setting  # noqa
 # Import all models so SQLAlchemy creates the tables
 import models.user  # noqa
 import models.watering  # noqa
+from core.config import USER_AGENT
 from core.database import Base, SessionLocal, engine
 from core.metrics import start_metrics_server
 from routes.auth import router as auth_router
@@ -395,7 +396,7 @@ async def prefetch_demo_images():
             if os.path.exists(dest):
                 continue
             try:
-                resp = await client.get(url, headers={"User-Agent": "Sprout/1.0"})
+                resp = await client.get(url, headers={"User-Agent": USER_AGENT})
                 resp.raise_for_status()
                 with open(dest, "wb") as f:
                     f.write(resp.content)

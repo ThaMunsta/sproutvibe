@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 import uuid
 from datetime import datetime
@@ -16,12 +17,14 @@ from ai import (
     PlantIdentity,
     ProviderNotConfigured,
 )
+from core.config import USER_AGENT
 from core.database import get_db
 from core.security import get_current_user
 from models.plant import Plant
 from models.user import User
 
 router = APIRouter(prefix="/plants", tags=["plants"])
+logger = logging.getLogger("planta")
 
 UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -129,7 +132,7 @@ async def _search_inaturalist(q: str) -> list[SpeciesResult]:
             resp = await client.get(
                 "https://api.inaturalist.org/v1/taxa",
                 params={"q": q, "rank": "species", "taxon_id": 47126, "per_page": 10},
-                headers={"User-Agent": "SproutApp/1.0"},
+                headers={"User-Agent": USER_AGENT},
             )
             if not resp.is_success:
                 return []
@@ -162,7 +165,7 @@ async def _search_floracodex(q: str, api_key: str) -> list[SpeciesResult]:
             resp = await client.get(
                 "https://api.floracodex.com/v1/species/search",
                 params={"q": q, "limit": 10, "page": 0, "key": api_key},
-                headers={"User-Agent": "SproutApp/1.0"},
+                headers={"User-Agent": USER_AGENT},
             )
             if not resp.is_success:
                 return []
@@ -235,34 +238,39 @@ class WikiDescription(BaseModel):
     thumbnail: str | None
 
 
-@router.get("/species/wiki-description", response_model=WikiDescription)
-async def wiki_description(
-    scientific_name: str, current_user: User = Depends(get_current_user)
-):
-    """Fetch description and thumbnail from Wikipedia — free, no API key required."""
+async def _wikipedia(scientific_name: str) -> WikiDescription:
+    """Look a plant up on Wikipedia by scientific name. Empty if that fails."""
     wiki_name = scientific_name.replace(" ", "_")
     try:
         async with httpx.AsyncClient(timeout=8, follow_redirects=True) as client:
             resp = await client.get(
                 f"https://en.wikipedia.org/api/rest_v1/page/summary/{wiki_name}",
-                headers={"User-Agent": "PlantaApp/1.0"},
+                headers={"User-Agent": USER_AGENT},
             )
-            if resp.status_code == 200:
-                data = resp.json()
-                extract = data.get("extract", "")
-                sentences = extract.split(". ")
-                description = ". ".join(sentences[:3]).strip()
-                if description and len(sentences) > 3:
-                    description += "."
-                thumbnail = (
-                    data.get("thumbnail", {}).get("source")
-                    if data.get("thumbnail")
-                    else None
-                )
-                return {"description": description or None, "thumbnail": thumbnail}
-    except Exception:
-        pass
-    return {"description": None, "thumbnail": None}
+            resp.raise_for_status()
+        data = resp.json()
+        # The first three sentences, to keep it concise
+        sentences = (data.get("extract") or "").split(". ")
+        description = ". ".join(sentences[:3]).strip()
+        if len(sentences) > 3:
+            description += "."
+        return WikiDescription(
+            description=description or None,
+            thumbnail=(data.get("thumbnail") or {}).get("source"),
+        )
+    except Exception as exc:
+        # The app works without it, but it should be possible to see why.
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        logger.warning("Wikipedia lookup failed: %s", status or type(exc).__name__)
+        return WikiDescription(description=None, thumbnail=None)
+
+
+@router.get("/species/wiki-description", response_model=WikiDescription)
+async def wiki_description(
+    scientific_name: str, current_user: User = Depends(get_current_user)
+):
+    """Fetch description and thumbnail from Wikipedia — free, no API key required."""
+    return await _wikipedia(scientific_name)
 
 
 @router.post("/species/ai-care", response_model=CareRecommendation)
@@ -283,28 +291,6 @@ async def ai_care(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
-async def _wikipedia_description(scientific_name: str) -> str | None:
-    """Fetch a plain-English description from Wikipedia using the scientific name."""
-    try:
-        wiki_name = scientific_name.replace(" ", "_")
-        async with httpx.AsyncClient(timeout=5, follow_redirects=True) as client:
-            resp = await client.get(
-                f"https://en.wikipedia.org/api/rest_v1/page/summary/{wiki_name}",
-                headers={"User-Agent": "PlantaApp/1.0"},
-            )
-            if resp.status_code == 200:
-                data = resp.json()
-                extract = data.get("extract", "")
-                # Return first two sentences to keep it concise
-                sentences = extract.split(". ")
-                return ". ".join(sentences[:3]).strip() + (
-                    "." if len(sentences) > 3 else ""
-                )
-    except Exception:
-        pass
-    return None
-
-
 @router.get("/species/{species_id}", response_model=SpeciesResult)
 async def get_species(
     species_id: str,
@@ -316,7 +302,7 @@ async def get_species(
         async with httpx.AsyncClient(timeout=8) as client:
             resp = await client.get(
                 f"https://api.inaturalist.org/v1/taxa/{species_id}",
-                headers={"User-Agent": "SproutApp/1.0"},
+                headers={"User-Agent": USER_AGENT},
             )
             resp.raise_for_status()
         results = resp.json().get("results", [])
@@ -325,7 +311,7 @@ async def get_species(
         item = results[0]
         photo = item.get("default_photo") or {}
         scientific_name = item.get("name", "")
-        description = await _wikipedia_description(scientific_name)
+        description = (await _wikipedia(scientific_name)).description
         return SpeciesResult(
             id=str(item["id"]),
             common_name=item.get("preferred_common_name") or "",
@@ -354,7 +340,7 @@ async def get_species(
             resp = await client.get(
                 f"https://api.floracodex.com/v1/species/{species_id}",
                 params={"key": api_key},
-                headers={"User-Agent": "SproutApp/1.0"},
+                headers={"User-Agent": USER_AGENT},
             )
             resp.raise_for_status()
         item = resp.json()
@@ -366,7 +352,7 @@ async def get_species(
                 if english:
                     common_name = english[0]
                     break
-        description = await _wikipedia_description(scientific_name)
+        description = (await _wikipedia(scientific_name)).description
         return SpeciesResult(
             id=str(item["id"]),
             common_name=common_name,
@@ -410,7 +396,7 @@ async def get_species(
     desc_sections = item.get("description", [])
     description = _clean(desc_sections[0].get("description") if desc_sections else None)
     if not description and scientific_name:
-        description = await _wikipedia_description(scientific_name)
+        description = (await _wikipedia(scientific_name)).description
     return SpeciesResult(
         id=str(item["id"]),
         common_name=item.get("common_name", ""),
@@ -506,7 +492,7 @@ async def _mirror_photo(url: str) -> str | None:
     """Download an external photo URL and save it locally; return the local path."""
     try:
         async with httpx.AsyncClient(timeout=10, follow_redirects=True) as client:
-            resp = await client.get(url, headers={"User-Agent": "PlantaApp/1.0"})
+            resp = await client.get(url, headers={"User-Agent": USER_AGENT})
             resp.raise_for_status()
         ext = os.path.splitext(url.split("?")[0])[1] or ".jpg"
         filename = f"{uuid.uuid4()}{ext}"
