@@ -67,6 +67,7 @@ export default function AddPlantPage() {
       let species
       try {
         species = await getSpecies(preview.id, preview.source)
+        species.thumbnail ||= preview.thumbnail
       } catch {
         // API failed (rate limit, key missing, etc.) — fall back to Wikipedia for description only
         const wiki = await getWikiDescription(preview.scientific_name).catch(() => ({}))
