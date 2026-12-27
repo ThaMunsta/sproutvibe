@@ -16,18 +16,30 @@ function useDebounce(value, delay) {
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 
 const SOURCE_CONFIG = {
+  guide:       { label: 'House plant', cls: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
   perenual:    { label: 'Perenual',    cls: 'bg-blue-50 text-blue-500 dark:bg-blue-900/30 dark:text-blue-400' },
   floracodex:  { label: 'FloraCodex',  cls: 'bg-purple-50 text-purple-500 dark:bg-purple-900/30 dark:text-purple-400' },
   inaturalist: { label: 'iNaturalist', cls: 'bg-teal-50 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400' },
 }
 
-// Suggested schedules based on species data — extend as needed
-function buildSuggestedSchedules(species) {
-  const schedules = []
+const CARE_SOURCES = {
+  guide:    { label: 'From our plant guide', note: 'A starting point for an average home. Check the soil before watering.' },
+  perenual: { label: 'From Perenual', note: 'A rough guide from the Perenual plant database. Check the soil before watering.' },
+  ai:       { label: 'AI suggestion', note: 'These are AI suggestions — always verify with a reliable plant care source.' },
+}
+
+const withLabel = ({ task_type, frequency_days, notes }) => ({
+  task_type, frequency_days, notes, label: `every ${frequency_days} day${frequency_days !== 1 ? 's' : ''}`,
+})
+
+// What is known without asking an AI provider: our own advice for common house
+// plants if there is any, or else what Perenual says about watering.
+function knownCare(species) {
+  if (species.care?.length) return { source: 'guide', tasks: species.care.map(withLabel) }
   if (species.watering_days) {
-    schedules.push({ task_type: 'water', frequency_days: species.watering_days, label: `every ${species.watering_days} days` })
+    return { source: 'perenual', tasks: [withLabel({ task_type: 'water', frequency_days: species.watering_days })] }
   }
-  return schedules
+  return { source: 'ai', tasks: [] }
 }
 
 export default function AddPlantPage() {
@@ -44,7 +56,7 @@ export default function AddPlantPage() {
   const [selected, setSelected] = useState(null)      // full species detail
   const [apiUnavailable, setApiUnavailable] = useState(false)
   const [schedules, setSchedules] = useState([])       // suggested care tasks
-  const [careSource, setCareSource] = useState(null)   // 'perenual' | 'ai'
+  const [careSource, setCareSource] = useState(null)   // a key of CARE_SOURCES
   const [careError, setCareError] = useState(null)     // 'unconfigured' | 'failed'
   const debouncedQuery = useDebounce(query, 400)
 
@@ -78,19 +90,13 @@ export default function AddPlantPage() {
       }
       setSelected(species)
 
-      // Build schedules: start with anything Perenual gave us, then fill in with AI
-      let tasks = buildSuggestedSchedules(species)
-      setCareSource(tasks.length > 0 ? 'perenual' : 'ai')
+      let { source, tasks } = knownCare(species)
+      setCareSource(source)
       if (tasks.length === 0) {
         // Try AI care recommendations as fallback
         try {
           const ai = await getAiCare(species.common_name, species.scientific_name)
-          tasks = ai.tasks.map(t => ({
-            task_type: t.task_type,
-            frequency_days: t.frequency_days,
-            label: `every ${t.frequency_days} day${t.frequency_days !== 1 ? 's' : ''}`,
-            notes: t.notes,
-          }))
+          tasks = ai.tasks.map(withLabel)
           // If AI also gave a summary and we have no description yet, use it
           if (!species.description && ai.care_summary) {
             species = { ...species, description: ai.care_summary }
@@ -222,11 +228,15 @@ export default function AddPlantPage() {
               <p className="text-sm text-gray-600 dark:text-gray-300 mb-3 leading-relaxed">{selected.description}</p>
             )}
 
+            {selected.light && (
+              <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">☀️ {selected.light}</p>
+            )}
+
             {schedules.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Care schedules to create automatically</p>
-                  <span className="text-xs bg-purple-50 dark:bg-purple-900/20 text-purple-500 dark:text-purple-400 border border-purple-200 dark:border-purple-800 px-2 py-0.5 rounded-full">{careSource === 'perenual' ? 'From Perenual' : 'AI suggestion'}</span>
+                  <span className="text-xs bg-purple-50 dark:bg-purple-900/20 text-purple-500 dark:text-purple-400 border border-purple-200 dark:border-purple-800 px-2 py-0.5 rounded-full">{CARE_SOURCES[careSource].label}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {schedules.map((s) => (
@@ -243,9 +253,7 @@ export default function AddPlantPage() {
                   </ul>
                 )}
                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
-                  {careSource === 'perenual'
-                    ? 'A rough guide from the Perenual plant database. Check the soil before watering.'
-                    : 'These are AI suggestions — always verify with a reliable plant care source.'}
+                  {CARE_SOURCES[careSource].note}
                 </p>
               </div>
             )}
@@ -253,7 +261,7 @@ export default function AddPlantPage() {
             {careError && (
               <p className="text-xs text-amber-700 dark:text-amber-400">
                 {careError === 'unconfigured'
-                  ? <>No watering suggestions: they need an AI provider key. <Link to="/settings" className="font-medium underline">Add one in Settings</Link></>
+                  ? <>We don't have watering advice for this plant. You can add tasks yourself after saving it, or <Link to="/settings" className="font-medium underline">add an AI provider key in Settings</Link> to get suggestions.</>
                   : "Couldn't get care suggestions this time. You can still add tasks yourself after saving the plant."}
               </p>
             )}

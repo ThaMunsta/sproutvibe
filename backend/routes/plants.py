@@ -10,10 +10,12 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+import house_plants
 from ai import (
     CareAdvisor,
     CareProviderError,
     CareRecommendation,
+    CareTask,
     PlantIdentity,
     ProviderNotConfigured,
 )
@@ -63,7 +65,34 @@ class SpeciesResult(BaseModel):
     sunlight: list[str] | None
     cycle: str | None
     description: str | None
-    source: str = "perenual"  # perenual | inaturalist | floracodex
+    source: str = "perenual"  # guide | perenual | inaturalist | floracodex
+    # From our own list of common house plants
+    light: str | None = None
+    care: list[CareTask] = []
+
+
+def _from_guide(plant: house_plants.HousePlant) -> SpeciesResult:
+    return SpeciesResult(
+        id=plant.id,
+        common_name=plant.name,
+        scientific_name=plant.species,
+        thumbnail=None,
+        watering=None,
+        watering_days=None,
+        sunlight=None,
+        cycle=None,
+        description=None,
+        source="guide",
+        light=plant.light,
+        care=plant.care,
+    )
+
+
+def _with_advice(species: SpeciesResult) -> SpeciesResult:
+    """Add our own advice, whichever database the species came from."""
+    if known := house_plants.advice_for(species.scientific_name):
+        species.light, species.care = known.light, known.care
+    return species
 
 
 def _resolve_api_key(
@@ -204,33 +233,28 @@ async def search_species(
         "floracodex_api_key", current_user.id, db, allow_env_fallback=env_ok
     )
 
-    tasks = [_search_inaturalist(q)]
-    if perenual_key:
-        tasks.append(_search_perenual(q, perenual_key))
-    if floracodex_key:
-        tasks.append(_search_floracodex(q, floracodex_key))
+    async def nothing() -> list[SpeciesResult]:
+        return []
 
-    all_results = await asyncio.gather(*tasks)
-
-    # Merge: Perenual first (has care data), then iNaturalist, then FloraCodex.
-    # Deduplicate by lowercase scientific name — keep first occurrence.
-    perenual = all_results[1] if perenual_key else []
-    inat = all_results[0]
-    floracodex = (
-        all_results[-1]
-        if floracodex_key and len(all_results) > (2 if perenual_key else 1)
-        else []
+    # Ours first (common house plants, with advice), then Perenual (has some
+    # care data), iNaturalist and FloraCodex.
+    sources = await asyncio.gather(
+        _search_perenual(q, perenual_key) if perenual_key else nothing(),
+        _search_inaturalist(q),
+        _search_floracodex(q, floracodex_key) if floracodex_key else nothing(),
     )
 
-    seen: set[str] = set()
-    merged: list[SpeciesResult] = []
-    for result in [*perenual, *inat, *floracodex]:
-        key = result.scientific_name.lower().strip()
-        if key and key not in seen:
-            seen.add(key)
-            merged.append(result)
+    # Merge the same species, also when one of them uses its older name. The
+    # first result stays, with a photo from the others if it has none.
+    merged: dict[str, SpeciesResult] = {}
+    ours = [_from_guide(plant) for plant in house_plants.search(q)]
+    for result in [*ours, *(r for results in sources for r in results)]:
+        key = house_plants.current_name(result.scientific_name)
+        if key:
+            first = merged.setdefault(key, result)
+            first.thumbnail = first.thumbnail or result.thumbnail
 
-    return merged[:20]
+    return [_with_advice(result) for result in list(merged.values())[:20]]
 
 
 class WikiDescription(BaseModel):
@@ -298,6 +322,21 @@ async def get_species(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    return _with_advice(await _get_species(species_id, source, db, current_user))
+
+
+async def _get_species(
+    species_id: str, source: str, db: Session, current_user: User
+) -> SpeciesResult:
+    if source == "guide":
+        known = house_plants.get(species_id)
+        if not known:
+            raise HTTPException(status_code=404, detail="Species not found")
+        species = _from_guide(known)
+        wiki = await _wikipedia(species.scientific_name)
+        species.description, species.thumbnail = wiki.description, wiki.thumbnail
+        return species
+
     if source == "inaturalist":
         async with httpx.AsyncClient(timeout=8) as client:
             resp = await client.get(

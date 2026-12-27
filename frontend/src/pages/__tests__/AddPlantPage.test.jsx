@@ -13,7 +13,7 @@ vi.mock('../../api/plants', () => ({
 }))
 vi.mock('../../api/watering', () => ({ createSchedule: vi.fn().mockResolvedValue({}) }))
 
-import { searchSpecies, getSpecies, getAiCare } from '../../api/plants'
+import { searchSpecies, getSpecies, getWikiDescription, getAiCare } from '../../api/plants'
 import { createSchedule } from '../../api/watering'
 
 const species = {
@@ -46,7 +46,7 @@ describe('AddPlantPage care suggestions', () => {
   it('says a key is missing instead of silently showing nothing', async () => {
     getAiCare.mockRejectedValue({ response: { status: 503 } })
     await pick()
-    expect(await screen.findByRole('link', { name: 'Add one in Settings' })).toHaveAttribute('href', '/settings')
+    expect(await screen.findByRole('link', { name: 'add an AI provider key in Settings' })).toHaveAttribute('href', '/settings')
   })
 
   it('says when the provider failed', async () => {
@@ -59,5 +59,30 @@ describe('AddPlantPage care suggestions', () => {
     await pick({ ...species, source: 'perenual', watering_days: 7 })
     expect(await screen.findByText('From Perenual')).toBeInTheDocument()
     expect(getAiCare).not.toHaveBeenCalled()
+  })
+
+  const ours = {
+    ...species, watering_days: 3, light: 'Bright light',
+    care: [{ task_type: 'water', frequency_days: 7, notes: 'Top half dry' }, { task_type: 'fertilize', frequency_days: 30, notes: null }],
+  }
+
+  it('prefers our own advice for common house plants', async () => {
+    await pick(ours)
+    expect(await screen.findByText('From our plant guide')).toBeInTheDocument()
+    expect(screen.getByText('☀️ Bright light')).toBeInTheDocument()
+    expect(screen.getByText(/water every 7 days/)).toBeInTheDocument()
+    expect(getAiCare).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Add plant + 2 care tasks' }))
+    await waitFor(() => expect(createSchedule).toHaveBeenCalledTimes(2))
+  })
+
+  it('has that advice even when the plant database fails', async () => {
+    searchSpecies.mockResolvedValue([ours])
+    getSpecies.mockRejectedValue(new Error('offline'))
+    getWikiDescription.mockRejectedValue(new Error('offline'))
+    render(<MemoryRouter><AddPlantPage /></MemoryRouter>)
+    await userEvent.type(screen.getByPlaceholderText(/Snake plant/), 'monstera')
+    await userEvent.click(await screen.findByRole('button', { name: /Swiss cheese plant/ }))
+    expect(await screen.findByText('From our plant guide')).toBeInTheDocument()
   })
 })

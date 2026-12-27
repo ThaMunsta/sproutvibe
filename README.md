@@ -271,6 +271,17 @@ setting up.
 
 ---
 
+## Care advice
+
+The app knows how to water, feed and place about 120 common house plants, without
+an API key or internet. Close relatives get the same advice. Perenual and the AI
+provider are only asked for plants it doesn't cover.
+
+The list is in [`backend/house_plants/plants.yaml`](backend/house_plants/plants.yaml),
+and is easy to add to.
+
+---
+
 ## License
 
 [MIT](LICENSE) — do whatever you like with it.
