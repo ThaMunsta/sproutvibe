@@ -37,7 +37,7 @@ export default function DevToolbar({ onRefresh }) {
   }
 
   return (
-    <div className="fixed bottom-20 md:bottom-4 right-4 z-50">
+    <div className="print:hidden fixed bottom-20 md:bottom-4 right-4 z-50">
       {!open && (
         <button
           onClick={handleOpen}

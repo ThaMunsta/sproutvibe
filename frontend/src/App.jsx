@@ -10,6 +10,7 @@ import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import AddPlantPage from './pages/AddPlantPage'
 import PlantDetailPage from './pages/PlantDetailPage'
+import AwayPage from './pages/AwayPage'
 import JournalEntryPage from './pages/JournalEntryPage'
 import SettingsPage from './pages/SettingsPage'
 
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/plants/new" element={<ProtectedRoute><AddPlantPage /></ProtectedRoute>} />
           <Route path="/plants/:id" element={<ProtectedRoute><PlantDetailPage /></ProtectedRoute>} />
           <Route path="/plants/:id/journal/:entryId" element={<ProtectedRoute><JournalEntryPage /></ProtectedRoute>} />
+          <Route path="/away" element={<ProtectedRoute><AwayPage /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><SettingsPage theme={theme} setTheme={setTheme} /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

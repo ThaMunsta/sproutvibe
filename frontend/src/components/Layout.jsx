@@ -27,7 +27,7 @@ function DemoBanner() {
   const navigate = useNavigate()
   if (!kioskMode || !user?.is_demo || dismissed) return null
   return (
-    <div className="bg-amber-50 dark:bg-amber-900/30 border-b border-amber-200 dark:border-amber-800 px-4 py-2 flex items-start justify-between gap-4">
+    <div className="print:hidden bg-amber-50 dark:bg-amber-900/30 border-b border-amber-200 dark:border-amber-800 px-4 py-2 flex items-start justify-between gap-4">
       <p className="flex-1 text-sm text-amber-800 dark:text-amber-300">
         🧪 <strong>Demo mode</strong> — You&apos;re exploring SproutVibe. All data resets nightly.
         {' '}For plant search and AI suggestions, add your own API keys in{' '}
@@ -64,10 +64,10 @@ export default function Layout({ children }) {
   const showFooter = showSourceLink || showVersion
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex print:block">
 
       {/* ── Desktop sidebar ── */}
-      <aside className="hidden md:flex flex-col w-56 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 fixed inset-y-0 left-0 z-10">
+      <aside className="hidden md:flex print:hidden flex-col w-56 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 fixed inset-y-0 left-0 z-10">
         <div className="px-5 py-6">
           <span className="text-green-700 font-bold text-xl flex items-center gap-2">
             🌱 SproutVibe
@@ -127,10 +127,10 @@ export default function Layout({ children }) {
       </aside>
 
       {/* ── Main area ── */}
-      <div className="flex-1 flex flex-col md:ml-56">
+      <div className="flex-1 flex flex-col md:ml-56 print:block print:ml-0">
 
         {/* Mobile top bar */}
-        <header className="md:hidden bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex justify-between items-center sticky top-0 z-10" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
+        <header className="md:hidden print:hidden bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex justify-between items-center sticky top-0 z-10" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
           <span className="text-green-700 font-bold text-lg">🌱 SproutVibe</span>
           <button onClick={signOut} className="text-gray-400 hover:text-gray-600 text-sm">
             Sign out
@@ -139,12 +139,12 @@ export default function Layout({ children }) {
 
         <DemoBanner />
 
-        <main className="flex-1 pb-20 md:pb-0">
+        <main className="flex-1 pb-20 md:pb-0 print:pb-0">
           {children}
         </main>
 
         {/* Mobile bottom nav */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex z-10" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <nav className="md:hidden print:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex z-10" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           {NAV.map(({ to, icon, label }) => {
             const active = location.pathname === to
             return (

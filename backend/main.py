@@ -18,6 +18,7 @@ import models.watering  # noqa
 from core.database import Base, SessionLocal, engine
 from core.metrics import start_metrics_server
 from routes.auth import router as auth_router
+from routes.away import router as away_router
 from routes.journal import router as journal_router
 from routes.notifications import router as notifications_router
 from routes.plants import router as plants_router
@@ -472,6 +473,7 @@ app.include_router(plants_router)
 app.include_router(journal_router)
 app.include_router(watering_router)
 app.include_router(watering_global_router)
+app.include_router(away_router)
 app.include_router(settings_router)
 app.include_router(notifications_router)
 

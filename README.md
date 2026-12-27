@@ -271,6 +271,22 @@ setting up.
 
 ---
 
+## Going away
+
+Pick the day you leave and the day you're back under **Going away?** on the home
+page. You see what to water before you go, and get a list for your plant sitter:
+which plants need water on which days, where they are and how to water them.
+
+- Print it, save it as a PDF, or send it as a message. There is no public link,
+  since it would tell anybody who has it when you're not home.
+- To save visits, a plant that is nearly due gets its water when somebody is
+  there anyway. Nothing is planned later than it is due.
+- It is only about water. Feeding, misting and repotting can wait.
+- The app doesn't know what the sitter did, so tasks are still due when you're
+  back.
+
+---
+
 ## License
 
 [MIT](LICENSE) — do whatever you like with it.

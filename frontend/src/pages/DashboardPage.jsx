@@ -168,11 +168,16 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <div className="mb-8">
-        <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
-          Hello, {user?.name?.split(' ')[0]} 👋
-        </h2>
-        <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Here's what needs attention today</p>
+      <div className="mb-8 flex justify-between items-start gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
+            Hello, {user?.name?.split(' ')[0]} 👋
+          </h2>
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Here's what needs attention today</p>
+        </div>
+        {plants.length > 0 && (
+          <Link to="/away" className="text-sm text-green-600 font-medium hover:text-green-700 shrink-0 mt-1.5">🧳 Going away?</Link>
+        )}
       </div>
 
       {loading ? (

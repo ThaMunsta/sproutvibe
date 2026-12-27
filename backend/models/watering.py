@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
@@ -26,3 +26,6 @@ class CareSchedule(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     plant = relationship("Plant", back_populates="care_schedules")
+
+    def due_after(self, done_at: datetime) -> datetime:
+        return done_at + timedelta(days=self.frequency_days)
