@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
 from core.database import Base
@@ -18,6 +18,8 @@ class CareSchedule(Base):
     notify_days_before = Column(
         Integer, default=0, nullable=False
     )  # notify N days before due
+    # How to do it, e.g. "water when the top 3 cm is dry"
+    notes = Column(Text, nullable=True)
     # Set while a task is postponed ("soil still wet"); cleared once it is done.
     snoozed_until = Column(DateTime, nullable=True)
     is_active = Column(Boolean, default=True)

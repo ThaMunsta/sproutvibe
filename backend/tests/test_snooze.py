@@ -1,4 +1,4 @@
-""" "Soil still wet": postponing a watering without marking it done."""
+""" "Soil still wet": postponing a watering, and what is learned from it."""
 
 import asyncio
 from datetime import datetime, timedelta
@@ -95,12 +95,51 @@ def test_cannot_snooze_someone_elses_plant(client, db, add):
     assert client.post(f"{url}/snooze", json={}, headers=headers).status_code == 404
 
 
-def test_done_clears_the_snooze(client, auth_headers, add):
-    url = add()
-    client.post(f"{url}/snooze", json={}, headers=auth_headers)
+def test_done_after_snooze_suggests_the_real_interval(client, auth_headers, db, add):
+    url = add(days_ago=7)
+    client.post(f"{url}/snooze", json={"days": 2}, headers=auth_headers)
+    _age(db, 2)
     r = client.post(f"{url}/done", headers=auth_headers).json()
+    assert r["suggested_frequency_days"] == 9
     assert r["snoozed_until"] is None
-    assert _days_from_now(r["next_due_at"]) == pytest.approx(7, abs=0.01)
+    assert r["frequency_days"] == 7  # only suggested, never changed by itself
+
+
+def test_watering_late_does_not_inflate_the_suggestion(client, auth_headers, db, add):
+    url = add(days_ago=7)
+    client.post(f"{url}/snooze", json={"days": 2}, headers=auth_headers)
+    _age(db, 12)
+    r = client.post(f"{url}/done", headers=auth_headers).json()
+    assert r["suggested_frequency_days"] == 9
+
+
+def test_plain_done_suggests_nothing(client, auth_headers, add):
+    r = client.post(f"{add(days_ago=20)}/done", headers=auth_headers).json()
+    assert r["suggested_frequency_days"] is None
+
+
+def test_new_interval_moves_the_due_date(client, auth_headers, add):
+    url = add(days_ago=1, frequency_days=14)
+    r = client.patch(url, json={"frequency_days": 3}, headers=auth_headers).json()
+    assert _days_from_now(r["next_due_at"]) == pytest.approx(2, abs=0.01)
+
+
+def test_other_edits_keep_the_snooze(client, auth_headers, add):
+    url = add()
+    snoozed = client.post(f"{url}/snooze", json={}, headers=auth_headers).json()
+    r = client.patch(
+        url, json={"frequency_days": 7, "notes": "Drain well"}, headers=auth_headers
+    ).json()
+    assert r["next_due_at"] == snoozed["next_due_at"]
+    assert r["snoozed_until"] == snoozed["snoozed_until"]
+
+
+def test_notes_are_saved_and_can_be_cleared(client, auth_headers, add):
+    url = add(notes="Water when the top 3 cm is dry")
+    listed = client.get(url.rsplit("/", 1)[0] + "/", headers=auth_headers).json()
+    assert listed[0]["notes"] == "Water when the top 3 cm is dry"
+    r = client.patch(url, json={"notes": ""}, headers=auth_headers).json()
+    assert r["notes"] is None
 
 
 @pytest.fixture()

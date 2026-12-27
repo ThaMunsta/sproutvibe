@@ -67,7 +67,8 @@ def test_sqlite_does_not_attempt_the_postgres_repair(monkeypatch):
     assert "DO $$" not in sql
 
 
-def test_snooze_column_is_added_to_existing_databases(monkeypatch):
+def test_snooze_and_notes_columns_are_added_to_existing_databases(monkeypatch):
     for dialect in ("sqlite", "postgresql"):
         sql = " ".join(_statements(dialect, monkeypatch))
+        assert "notes TEXT" in sql
         assert "snoozed_until TIMESTAMP" in sql

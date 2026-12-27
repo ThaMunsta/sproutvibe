@@ -44,6 +44,8 @@ export default function AddPlantPage() {
   const [selected, setSelected] = useState(null)      // full species detail
   const [apiUnavailable, setApiUnavailable] = useState(false)
   const [schedules, setSchedules] = useState([])       // suggested care tasks
+  const [careSource, setCareSource] = useState(null)   // 'perenual' | 'ai'
+  const [careError, setCareError] = useState(null)     // 'unconfigured' | 'failed'
   const debouncedQuery = useDebounce(query, 400)
 
   useEffect(() => {
@@ -62,6 +64,7 @@ export default function AddPlantPage() {
     setResults([])
     setQuery('')
     setLoadingDetails(true)
+    setCareError(null)
     try {
       // Try Perenual detail (has care data + description for paid plans)
       let species
@@ -76,6 +79,7 @@ export default function AddPlantPage() {
 
       // Build schedules: start with anything Perenual gave us, then fill in with AI
       let tasks = buildSuggestedSchedules(species)
+      setCareSource(tasks.length > 0 ? 'perenual' : 'ai')
       if (tasks.length === 0) {
         // Try AI care recommendations as fallback
         try {
@@ -90,8 +94,9 @@ export default function AddPlantPage() {
           if (!species.description && ai.care_summary) {
             species = { ...species, description: ai.care_summary }
           }
-        } catch {
-          // AI not configured or failed — schedules stay empty, user can add manually
+        } catch (err) {
+          // Schedules stay empty and can be added by hand, but say why
+          setCareError(err.response?.status === 503 ? 'unconfigured' : 'failed')
         }
       }
       setSchedules(tasks)
@@ -126,6 +131,7 @@ export default function AddPlantPage() {
       await Promise.all(schedules.map(s => createSchedule(plant.id, {
         task_type: s.task_type,
         frequency_days: s.frequency_days,
+        notes: s.notes,
       }).catch(() => null))) // don't block plant creation if a schedule fails
       navigate(`/plants/${plant.id}`)
     } catch (err) {
@@ -207,7 +213,7 @@ export default function AddPlantPage() {
                 <p className="font-semibold text-gray-800 dark:text-gray-100">{selected.common_name}</p>
                 <p className="text-sm text-gray-500 dark:text-gray-400 italic">{selected.scientific_name}</p>
               </div>
-              <button type="button" onClick={() => { setSelected(null); setSchedules([]); setForm(f => ({ ...f, photo_url: null })) }}
+              <button type="button" onClick={() => { setSelected(null); setSchedules([]); setCareError(null); setForm(f => ({ ...f, photo_url: null })) }}
                 className="text-gray-300 dark:text-gray-600 hover:text-gray-500 self-start text-lg leading-none">×</button>
             </div>
 
@@ -219,7 +225,7 @@ export default function AddPlantPage() {
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Care schedules to create automatically</p>
-                  <span className="text-xs bg-purple-50 dark:bg-purple-900/20 text-purple-500 dark:text-purple-400 border border-purple-200 dark:border-purple-800 px-2 py-0.5 rounded-full">AI suggestion</span>
+                  <span className="text-xs bg-purple-50 dark:bg-purple-900/20 text-purple-500 dark:text-purple-400 border border-purple-200 dark:border-purple-800 px-2 py-0.5 rounded-full">{careSource === 'perenual' ? 'From Perenual' : 'AI suggestion'}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {schedules.map((s) => (
@@ -228,11 +234,30 @@ export default function AddPlantPage() {
                     </span>
                   ))}
                 </div>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">These are Claude AI suggestions — always verify with a reliable plant care source.</p>
+                {schedules.some(s => s.notes) && (
+                  <ul className="mt-2 space-y-1">
+                    {schedules.filter(s => s.notes).map(s => (
+                      <li key={s.task_type} className="text-xs text-gray-600 dark:text-gray-300">{TASK_ICONS[s.task_type]} {s.notes}</li>
+                    ))}
+                  </ul>
+                )}
+                <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
+                  {careSource === 'perenual'
+                    ? 'A rough guide from the Perenual plant database. Check the soil before watering.'
+                    : 'These are AI suggestions — always verify with a reliable plant care source.'}
+                </p>
               </div>
             )}
 
-            {schedules.length === 0 && !selected.description && (
+            {careError && (
+              <p className="text-xs text-amber-700 dark:text-amber-400">
+                {careError === 'unconfigured'
+                  ? <>No watering suggestions: they need an AI provider key. <Link to="/settings" className="font-medium underline">Add one in Settings</Link></>
+                  : "Couldn't get care suggestions this time. You can still add tasks yourself after saving the plant."}
+              </p>
+            )}
+
+            {schedules.length === 0 && !careError && !selected.description && (
               <p className="text-xs text-gray-400 dark:text-gray-500 italic">No extra care data available for this species on the free plan.</p>
             )}
           </div>

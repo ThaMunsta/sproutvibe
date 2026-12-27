@@ -6,10 +6,12 @@ import { resolveMediaUrl } from '../api/client'
 import { getEntries } from '../api/journal'
 import { formatDistanceToNow, format } from 'date-fns'
 import PhotoCarousel from '../components/PhotoCarousel'
+import IntervalSuggestion from '../components/IntervalSuggestion'
 import { parseUtc } from '../utils/dates'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
 const TASK_TYPES = ['water', 'fertilize', 'mist', 'repot']
+const EMPTY_SCHEDULE = { task_type: 'water', frequency_days: 7, notify_days_before: 0, notes: '' }
 
 export default function PlantDetailPage() {
   const { id } = useParams()
@@ -22,8 +24,9 @@ export default function PlantDetailPage() {
   const [entries, setEntries] = useState([])
   const [tab, setTab] = useState(() => ['care', 'journal'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'care')
   const [showAddSchedule, setShowAddSchedule] = useState(false)
-  const [newSchedule, setNewSchedule] = useState({ task_type: 'water', frequency_days: 7, notify_days_before: 0 })
+  const [newSchedule, setNewSchedule] = useState(EMPTY_SCHEDULE)
   const [justDone, setJustDone] = useState({})
+  const [suggestion, setSuggestion] = useState(null)  // { scheduleId, from, to }
   const [editingScheduleId, setEditingScheduleId] = useState(null)
   const [editScheduleValues, setEditScheduleValues] = useState({})
   const [editing, setEditing] = useState(false)
@@ -61,23 +64,31 @@ export default function PlantDetailPage() {
     }
   }
 
-  const handleMarkDone = async (schedule) => {
-    const updated = await markDone(id, schedule.id)
+  const replaceSchedule = (updated) =>
     setSchedules((prev) => prev.map((s) => s.id === updated.id ? updated : s))
-    setJustDone((prev) => ({ ...prev, [schedule.id]: true }))
-    setTimeout(() => setJustDone((prev) => ({ ...prev, [schedule.id]: false })), 2000)
+
+  const handleStillWet = async (schedule) => replaceSchedule(await snoozeSchedule(id, schedule.id))
+
+  const handleAcceptSuggestion = async () => {
+    replaceSchedule(await updateSchedule(id, suggestion.scheduleId, { frequency_days: suggestion.to }))
+    setSuggestion(null)
   }
 
-  const handleStillWet = async (schedule) => {
-    const updated = await snoozeSchedule(id, schedule.id)
-    setSchedules((prev) => prev.map((s) => s.id === updated.id ? updated : s))
+  const handleMarkDone = async (schedule) => {
+    const updated = await markDone(id, schedule.id)
+    replaceSchedule(updated)
+    setSuggestion(updated.suggested_frequency_days
+      ? { scheduleId: updated.id, from: updated.frequency_days, to: updated.suggested_frequency_days }
+      : null)
+    setJustDone((prev) => ({ ...prev, [schedule.id]: true }))
+    setTimeout(() => setJustDone((prev) => ({ ...prev, [schedule.id]: false })), 2000)
   }
 
   const handleAddSchedule = async () => {
     const s = await createSchedule(id, newSchedule)
     setSchedules((prev) => [...prev, s])
     setShowAddSchedule(false)
-    setNewSchedule({ task_type: 'water', frequency_days: 7, notify_days_before: 0 })
+    setNewSchedule(EMPTY_SCHEDULE)
   }
 
   const handleDeleteSchedule = async (scheduleId) => {
@@ -87,12 +98,12 @@ export default function PlantDetailPage() {
 
   const startEditSchedule = (s) => {
     setEditingScheduleId(s.id)
-    setEditScheduleValues({ frequency_days: s.frequency_days, notify_days_before: s.notify_days_before })
+    setEditScheduleValues({ frequency_days: s.frequency_days, notify_days_before: s.notify_days_before, notes: s.notes || '' })
   }
 
   const handleUpdateSchedule = async (scheduleId) => {
     const updated = await updateSchedule(id, scheduleId, editScheduleValues)
-    setSchedules((prev) => prev.map((s) => s.id === updated.id ? updated : s))
+    replaceSchedule(updated)
     setEditingScheduleId(null)
   }
 
@@ -220,9 +231,11 @@ export default function PlantDetailPage() {
                       </button>
                       {s.next_due_at && (
                         <p className={`text-xs ${isDue ? 'text-orange-600 dark:text-orange-400 font-medium' : 'text-gray-400 dark:text-gray-500'}`}>
-                          {s.snoozed_until ? (isDue ? 'Check again, due' : 'Snoozed, check again') : isDue ? 'Overdue' : 'Due'} {formatDistanceToNow(parseUtc(s.next_due_at), { addSuffix: true })}
+                          {s.snoozed_until ? (isDue ? 'Check again, due' : 'Snoozed, check again') : isDue ? 'Overdue' : 'Due'}{' '}
+                          {formatDistanceToNow(parseUtc(s.next_due_at), { addSuffix: true })}
                         </p>
                       )}
+                      {s.notes && <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">{s.notes}</p>}
                     </div>
                     <button onClick={() => handleMarkDone(s)}
                       className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors shrink-0 ${
@@ -240,6 +253,16 @@ export default function PlantDetailPage() {
                       className="mt-3 w-full border border-gray-300 dark:border-gray-600 py-1.5 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-300 hover:border-green-400 transition-colors">
                       Soil still wet? Remind me later
                     </button>
+                  )}
+
+                  {suggestion?.scheduleId === s.id && (
+                    <IntervalSuggestion
+                      className="mt-3"
+                      from={suggestion.from}
+                      to={suggestion.to}
+                      onAccept={handleAcceptSuggestion}
+                      onDismiss={() => setSuggestion(null)}
+                    />
                   )}
 
                   {isEditing && (
@@ -267,6 +290,13 @@ export default function PlantDetailPage() {
                           ))}
                         </select>
                       </div>
+                      <textarea
+                        rows={2}
+                        value={editScheduleValues.notes}
+                        onChange={e => setEditScheduleValues(v => ({ ...v, notes: e.target.value }))}
+                        placeholder="Instructions, e.g. water when the top 3 cm is dry"
+                        className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
+                      />
                       <div className="flex gap-2 pt-1">
                         <button onClick={() => handleUpdateSchedule(s.id)} className="flex-1 bg-green-600 text-white py-1.5 rounded-lg text-xs font-medium">Save</button>
                         <button onClick={() => setEditingScheduleId(null)} className="flex-1 border border-gray-300 dark:border-gray-600 py-1.5 rounded-lg text-xs text-gray-700 dark:text-gray-300">Cancel</button>
@@ -319,6 +349,13 @@ export default function PlantDetailPage() {
                     ))}
                   </select>
                 </div>
+                <textarea
+                  rows={2}
+                  value={newSchedule.notes}
+                  onChange={e => setNewSchedule({ ...newSchedule, notes: e.target.value })}
+                  placeholder="Instructions (optional), e.g. water when the top 3 cm is dry"
+                  className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
+                />
                 <div className="flex gap-2">
                   <button onClick={handleAddSchedule} className="flex-1 bg-green-600 text-white py-2 rounded-lg text-sm font-medium">Add</button>
                   <button onClick={() => setShowAddSchedule(false)} className="flex-1 border border-gray-300 dark:border-gray-600 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-300">Cancel</button>

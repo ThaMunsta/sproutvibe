@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import DashboardPage from '../DashboardPage'
@@ -15,15 +15,16 @@ vi.mock('../../api/watering', () => ({
   markDone: vi.fn(),
   getScheduleSummary: vi.fn().mockResolvedValue([]),
   snoozeSchedule: vi.fn(),
+  updateSchedule: vi.fn(),
 }))
 
-import { getDueTasks, markDone, snoozeSchedule } from '../../api/watering'
+import { getDueTasks, markDone, snoozeSchedule, updateSchedule } from '../../api/watering'
 
 // Same shape as the API: UTC, no timezone suffix
 const utc = (days) => new Date(Date.now() + days * 86400000).toISOString().replace('Z', '')
 const task = (over = {}) => ({
   id: 10, plant_id: 1, task_type: 'water', frequency_days: 7,
-  next_due_at: utc(-1), snoozed_until: null, ...over,
+  next_due_at: utc(-1), snoozed_until: null, notes: null, ...over,
 })
 
 describe('DashboardPage due tasks', () => {
@@ -34,6 +35,11 @@ describe('DashboardPage due tasks', () => {
     render(<MemoryRouter><DashboardPage /></MemoryRouter>)
     await screen.findAllByRole('button', { name: 'Done' })
   }
+
+  it('shows the saved instructions', async () => {
+    await renderWith(task({ notes: 'Top 3 cm should be dry' }))
+    expect(screen.getByText('Top 3 cm should be dry')).toBeInTheDocument()
+  })
 
   it('postpones a watering when the soil is still wet', async () => {
     snoozeSchedule.mockResolvedValue(task({ next_due_at: utc(2), snoozed_until: utc(2) }))
@@ -53,5 +59,17 @@ describe('DashboardPage due tasks', () => {
   it('only offers "still wet" for watering', async () => {
     await renderWith(task({ task_type: 'fertilize' }))
     expect(screen.queryByRole('button', { name: 'Still wet' })).not.toBeInTheDocument()
+  })
+
+  it('offers the longer interval and applies it only when accepted', async () => {
+    markDone.mockResolvedValue({ ...task(), suggested_frequency_days: 9 })
+    updateSchedule.mockResolvedValue({})
+    await renderWith(task())
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    const accept = await screen.findByRole('button', { name: 'Change to 9 days' })
+    expect(updateSchedule).not.toHaveBeenCalled()
+    await userEvent.click(accept)
+    expect(updateSchedule).toHaveBeenCalledWith(1, 10, { frequency_days: 9 })
+    await waitFor(() => expect(accept).not.toBeInTheDocument())
   })
 })

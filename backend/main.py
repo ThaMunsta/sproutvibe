@@ -312,6 +312,7 @@ def _run_migrations():
     migrations: list[str] = [
         _add_col("care_schedules", "notify_hour", "INTEGER NOT NULL DEFAULT 8"),
         _add_col("care_schedules", "notify_days_before", "INTEGER NOT NULL DEFAULT 0"),
+        _add_col("care_schedules", "notes", "TEXT"),
         _add_col("care_schedules", "snoozed_until", "TIMESTAMP"),
         _add_col("users", "is_demo", bool_col),
         _add_col("users", "demo_expires_at", "TIMESTAMP"),

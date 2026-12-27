@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getDueTasks, markDone, getScheduleSummary, snoozeSchedule } from '../api/watering'
+import { getDueTasks, markDone, getScheduleSummary, snoozeSchedule, updateSchedule } from '../api/watering'
 import { getPlants, getHealthSummary } from '../api/plants'
 import { getVapidPublicKey, subscribeUser } from '../api/notifications'
 import { useAuth } from '../hooks/useAuth'
 import { formatDistanceToNow } from 'date-fns'
 import { resolveMediaUrl } from '../api/client'
+import IntervalSuggestion from '../components/IntervalSuggestion'
 import { parseUtc } from '../utils/dates'
 
 const TASK_ICONS = { water: '💧', fertilize: '🌱', mist: '💨', repot: '🪴' }
@@ -66,7 +67,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [notifBanner, setNotifBanner] = useState(false)
   const [notifSubscribing, setNotifSubscribing] = useState(false)
-  const [snoozed, setSnoozed] = useState(null)  // last postponed task
+  const [snoozed, setSnoozed] = useState(null)        // last postponed task
+  const [suggestion, setSuggestion] = useState(null)  // { task, from, to }
 
   const load = async () => {
     const [tasks, plantList, summary, health] = await Promise.all([
@@ -90,21 +92,33 @@ export default function DashboardPage() {
     }
   }, [])
 
+  const refreshBadges = () =>
+    getScheduleSummary().catch(() => []).then(summary => setSummaryMap(buildSummaryMap(summary)))
+
   const removeDueTask = (task) => {
     setDueTasks((prev) => prev.filter((t) => t.id !== task.id))
-    // Refresh summary so badges update
-    getScheduleSummary().catch(() => []).then(summary => setSummaryMap(buildSummaryMap(summary)))
+    refreshBadges()
   }
 
   const handleDone = async (task) => {
-    await markDone(task.plant_id, task.id)
+    const updated = await markDone(task.plant_id, task.id)
     setSnoozed(null)
+    setSuggestion(updated.suggested_frequency_days
+      ? { task, from: updated.frequency_days, to: updated.suggested_frequency_days }
+      : null)
     removeDueTask(task)
   }
 
   const handleStillWet = async (task) => {
     setSnoozed(await snoozeSchedule(task.plant_id, task.id))
     removeDueTask(task)
+  }
+
+  const handleAcceptSuggestion = async () => {
+    const { task, to } = suggestion
+    await updateSchedule(task.plant_id, task.id, { frequency_days: to })
+    setSuggestion(null)
+    refreshBadges()
   }
 
   const handleEnableNotifications = async () => {
@@ -169,6 +183,16 @@ export default function DashboardPage() {
           {/* Due tasks column */}
           <div className="md:col-span-1">
             <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-3">Due tasks</h3>
+            {suggestion && (
+              <IntervalSuggestion
+                className="mb-3"
+                plantName={plantMap[suggestion.task.plant_id]?.name}
+                from={suggestion.from}
+                to={suggestion.to}
+                onAccept={handleAcceptSuggestion}
+                onDismiss={() => setSuggestion(null)}
+              />
+            )}
             {snoozed && (
               <p role="status" className="mb-3 text-xs text-gray-500 dark:text-gray-400">
                 💧 We'll remind you to check {plantMap[snoozed.plant_id]?.name || 'this plant'} again {formatDistanceToNow(parseUtc(snoozed.next_due_at), { addSuffix: true })}.
@@ -196,6 +220,7 @@ export default function DashboardPage() {
                         <p className="text-xs text-gray-500 dark:text-gray-400">
                           {TASK_ICONS[task.task_type]} {task.snoozed_until ? 'check soil' : task.task_type} · {formatDistanceToNow(parseUtc(task.next_due_at))} ago
                         </p>
+                        {task.notes && <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">{task.notes}</p>}
                       </div>
                       <div className="shrink-0 flex flex-col gap-1.5">
                         <button

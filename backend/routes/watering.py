@@ -22,6 +22,7 @@ class ScheduleOut(BaseModel):
     last_done_at: datetime | None
     next_due_at: datetime | None
     snoozed_until: datetime | None
+    notes: str | None
     is_active: bool
     created_at: datetime
 
@@ -29,11 +30,17 @@ class ScheduleOut(BaseModel):
         from_attributes = True
 
 
+class ScheduleDone(ScheduleOut):
+    # Set when "soil still wet" showed the interval is too short for this plant.
+    suggested_frequency_days: int | None = None
+
+
 class ScheduleCreate(BaseModel):
     task_type: str = "water"
     frequency_days: int
     notify_days_before: int = 0
     last_done_at: datetime | None = None
+    notes: str | None = None
 
 
 class ScheduleUpdate(BaseModel):
@@ -41,6 +48,7 @@ class ScheduleUpdate(BaseModel):
     frequency_days: int | None = None
     notify_days_before: int | None = None
     is_active: bool | None = None
+    notes: str | None = None  # empty string clears it
 
 
 class SnoozeRequest(BaseModel):
@@ -64,6 +72,23 @@ def _compute_next_due(last_done_at: datetime | None, frequency_days: int) -> dat
 def _default_snooze_days(frequency_days: int) -> int:
     """About a quarter of the interval: 1 day for a fern, a week for a cactus."""
     return max(1, min(7, round(frequency_days / 4)))
+
+
+def _suggest_frequency(schedule: CareSchedule, now: datetime) -> int | None:
+    """Days the soil really took to dry, if that is longer than the schedule.
+
+    Measured to the re-check date rather than to now, so watering late after
+    the reminder does not inflate the suggestion.
+    """
+    if (
+        schedule.task_type != "water"
+        or not schedule.snoozed_until
+        or not schedule.last_done_at
+    ):
+        return None
+    dry_at = min(now, schedule.snoozed_until)
+    days = round((dry_at - schedule.last_done_at).total_seconds() / 86400)
+    return days if days > schedule.frequency_days else None
 
 
 @router.get("/", response_model=list[ScheduleOut])
@@ -92,6 +117,7 @@ def create_schedule(
         notify_days_before=data.notify_days_before,
         last_done_at=data.last_done_at,
         next_due_at=next_due,
+        notes=data.notes or None,
     )
     db.add(schedule)
     db.commit()
@@ -115,14 +141,22 @@ def update_schedule(
     )
     if not schedule:
         raise HTTPException(status_code=404, detail="Schedule not found")
+    old_frequency = schedule.frequency_days
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(schedule, field, value)
+    schedule.notes = schedule.notes or None
+    if schedule.frequency_days != old_frequency:
+        # Without this a new interval only took effect after the next "done".
+        schedule.next_due_at = _compute_next_due(
+            schedule.last_done_at or schedule.created_at, schedule.frequency_days
+        )
+        schedule.snoozed_until = None
     db.commit()
     db.refresh(schedule)
     return schedule
 
 
-@router.post("/{schedule_id}/done", response_model=ScheduleOut)
+@router.post("/{schedule_id}/done", response_model=ScheduleDone)
 def mark_done(
     plant_id: int,
     schedule_id: int,
@@ -138,14 +172,16 @@ def mark_done(
     )
     if not schedule:
         raise HTTPException(status_code=404, detail="Schedule not found")
-    schedule.last_done_at = datetime.utcnow()
-    schedule.next_due_at = _compute_next_due(
-        schedule.last_done_at, schedule.frequency_days
-    )
+    now = datetime.utcnow()
+    suggested = _suggest_frequency(schedule, now)
+    schedule.last_done_at = now
+    schedule.next_due_at = _compute_next_due(now, schedule.frequency_days)
     schedule.snoozed_until = None
     db.commit()
     db.refresh(schedule)
-    return schedule
+    result = ScheduleDone.model_validate(schedule)
+    result.suggested_frequency_days = suggested
+    return result
 
 
 @router.post("/{schedule_id}/snooze", response_model=ScheduleOut)
